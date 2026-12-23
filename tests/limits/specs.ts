@@ -3,7 +3,7 @@ import { checkLimits, type LimitOptions } from '../../src/limits/checkLimits';
 
 export const operation = (extra: Partial<OpenAPIOperation> & Record<string, unknown> = {}): OpenAPIOperation => ({
   responses: { '200': { description: 'OK' } },
-  'x-amazon-apigateway-integration': { type: 'mock' },
+  'x-amazon-apigateway-integration': { type: 'aws_proxy' },
   ...extra,
 });
 

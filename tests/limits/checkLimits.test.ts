@@ -47,6 +47,13 @@ const cases: RuleCase[] = [
     failing: withOperation({ 'x-amazon-apigateway-integration': undefined }),
   },
   {
+    rule: 'unsupported-integration',
+    options: http,
+    severity: 'error',
+    passing: withOperation({ 'x-amazon-apigateway-integration': { type: 'aws_proxy' } }),
+    failing: withOperation({ 'x-amazon-apigateway-integration': { type: 'MOCK' } }),
+  },
+  {
     rule: 'path-characters',
     options: rest,
     severity: 'error',
@@ -188,6 +195,13 @@ describe('checkLimits', () => {
   it.each([rest, http])('checks ANY method operations ($apiType)', (options) => {
     const spec = specOf({ paths: { '/pet': { 'x-amazon-apigateway-any-method': { responses: {} } } } });
     expect(problemsOf(spec, options, 'missing-integration')[0]!.locations).toEqual(['ANY /pet']);
+  });
+
+  it('refuses a mock integration on HTTP APIs only, ANY method operations included', () => {
+    const mocked = operation({ 'x-amazon-apigateway-integration': { type: 'mock' } });
+    const spec = specOf({ paths: { '/pet': { get: mocked, 'x-amazon-apigateway-any-method': mocked } } });
+    expect(problemsOf(spec, http, 'unsupported-integration')[0]!.locations).toEqual(['GET /pet', 'ANY /pet']);
+    expect(problemsOf(spec, rest, 'unsupported-integration')).toEqual([]);
   });
 
   it('counts ANY method operations as routes', () => {

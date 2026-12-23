@@ -11,6 +11,9 @@ const MINIMUM_TIMEOUT = 50;
 const REST_DEFAULT_MAXIMUM_TIMEOUT = 29_000;
 const HTTP_MAXIMUM_TIMEOUT = 30_000;
 
+const isMock = (integration: unknown): boolean =>
+  isRecord(integration) && String(integration.type).toLowerCase() === 'mock';
+
 const checkTimeouts = (timeouts: { timeout: number; location: string }[], apiType: GatewayType): Problem[] => {
   const locationsWhere = (matches: (timeout: number) => boolean): string[] =>
     timeouts.filter(({ timeout }) => matches(timeout)).map(({ timeout, location }) => `${location} (${timeout} ms)`);
@@ -52,6 +55,14 @@ export const checkIntegrations = (spec: OpenAPIDocument, { apiType }: LimitOptio
       'Every operation needs an integration: set "integration" on the API, resource or operation and add the aws:integrations step',
       operations.filter(({ operation }) => !operation[INTEGRATION]).map(({ location }) => location),
     ),
+    ...(apiType === 'http'
+      ? groupedProblem(
+        'unsupported-integration',
+        'error',
+        'HTTP APIs have no mock integration: use a lambda or http integration, or export to a REST API',
+        operations.filter(({ operation }) => isMock(operation[INTEGRATION])).map(({ location }) => location),
+      )
+      : []),
     ...checkTimeouts(timeouts, apiType),
   ];
 };

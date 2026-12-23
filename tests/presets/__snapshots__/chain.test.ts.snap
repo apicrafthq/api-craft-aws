@@ -1,0 +1,1541 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`export presets on petstore-30 > http-api gives an importable definition 1`] = `
+{
+  "document": {
+    "components": {
+      "schemas": {
+        "Category": {
+          "properties": {
+            "id": {
+              "format": "int64",
+              "type": "integer",
+            },
+            "name": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+        "Pet": {
+          "properties": {
+            "category": {
+              "$ref": "#/components/schemas/Category",
+            },
+            "id": {
+              "exclusiveMinimum": true,
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer",
+            },
+            "name": {
+              "example": "doggie",
+              "type": "string",
+            },
+            "nickname": {
+              "nullable": true,
+              "type": "string",
+            },
+            "photoUrls": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "picture": {
+              "format": "byte",
+              "type": "string",
+            },
+            "species": {
+              "enum": [
+                "dog",
+              ],
+              "type": "string",
+            },
+            "status": {
+              "default": "available",
+              "enum": [
+                "available",
+                "pending",
+                "sold",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "name",
+            "photoUrls",
+          ],
+          "type": "object",
+        },
+        "User": {
+          "properties": {
+            "id": {
+              "format": "int64",
+              "type": "integer",
+            },
+            "username": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+      },
+      "securitySchemes": {
+        "api_key": {
+          "in": "header",
+          "name": "Authorization",
+          "type": "apiKey",
+          "x-amazon-apigateway-authorizer": {
+            "authorizerPayloadFormatVersion": "2.0",
+            "authorizerUri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-authorizer/invocations",
+            "enableSimpleResponses": true,
+            "identitySource": "$request.header.Authorization",
+            "type": "request",
+          },
+        },
+        "petstore_auth": {
+          "type": "oauth2",
+          "x-amazon-apigateway-authorizer": {
+            "identitySource": "$request.header.Authorization",
+            "jwtConfiguration": {
+              "audience": [
+                "petstore",
+              ],
+              "issuer": "https://auth.example.com",
+            },
+            "type": "jwt",
+          },
+        },
+      },
+    },
+    "info": {
+      "license": {
+        "name": "MIT",
+      },
+      "title": "Petstore",
+      "version": "1.0.0",
+    },
+    "openapi": "3.0.3",
+    "paths": {
+      "/pet": {
+        "post": {
+          "operationId": "addPet",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pet",
+                },
+              },
+            },
+            "required": true,
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "write:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-addPet",
+          },
+        },
+      },
+      "/pet/findByStatus": {
+        "get": {
+          "operationId": "findPetsByStatus",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "status",
+              "schema": {
+                "type": "string",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/Pet",
+                    },
+                    "type": "array",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "read:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-findPetsByStatus",
+          },
+        },
+      },
+      "/pet/{petId}": {
+        "delete": {
+          "operationId": "deletePet",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "petId",
+              "required": true,
+              "schema": {
+                "format": "int64",
+                "type": "integer",
+              },
+            },
+          ],
+          "responses": {
+            "204": {
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "write:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-deletePet",
+          },
+        },
+        "get": {
+          "operationId": "getPetById",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "petId",
+              "required": true,
+              "schema": {
+                "format": "int64",
+                "type": "integer",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+            "404": {
+              "description": "Pet not found",
+            },
+          },
+          "security": [
+            {
+              "api_key": [],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getPetById",
+          },
+        },
+      },
+      "/store/inventory": {
+        "get": {
+          "operationId": "getInventory",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "additionalProperties": {
+                      "format": "int32",
+                      "type": "integer",
+                    },
+                    "type": "object",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [],
+          "tags": [
+            "store",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getInventory",
+          },
+        },
+      },
+      "/user/{username}": {
+        "get": {
+          "operationId": "getUserByName",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "username",
+              "required": true,
+              "schema": {
+                "type": "string",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/User",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "read:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "user",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getUserByName",
+          },
+        },
+      },
+    },
+    "servers": [
+      {
+        "url": "https://petstore.example.com/v1",
+      },
+    ],
+  },
+  "findings": [],
+  "meta": {
+    "apiType": "http",
+    "operations": 6,
+  },
+  "warnings": [],
+}
+`;
+
+exports[`export presets on petstore-30 > rest-api gives an importable definition 1`] = `
+{
+  "document": {
+    "components": {
+      "schemas": {
+        "Category": {
+          "properties": {
+            "id": {
+              "format": "int64",
+              "type": "integer",
+            },
+            "name": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+        "Pet": {
+          "properties": {
+            "category": {
+              "$ref": "#/components/schemas/Category",
+            },
+            "id": {
+              "exclusiveMinimum": true,
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer",
+            },
+            "name": {
+              "example": "doggie",
+              "type": "string",
+            },
+            "nickname": {
+              "nullable": true,
+              "type": "string",
+            },
+            "photoUrls": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "picture": {
+              "format": "byte",
+              "type": "string",
+            },
+            "species": {
+              "enum": [
+                "dog",
+              ],
+              "type": "string",
+            },
+            "status": {
+              "default": "available",
+              "enum": [
+                "available",
+                "pending",
+                "sold",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "name",
+            "photoUrls",
+          ],
+          "type": "object",
+        },
+        "User": {
+          "properties": {
+            "id": {
+              "format": "int64",
+              "type": "integer",
+            },
+            "username": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+      },
+      "securitySchemes": {
+        "api_key": {
+          "in": "header",
+          "name": "x-api-key",
+          "type": "apiKey",
+        },
+        "petstore_auth": {
+          "in": "header",
+          "name": "Authorization",
+          "type": "apiKey",
+          "x-amazon-apigateway-authorizer": {
+            "providerARNs": [
+              "arn:\${AWS::Partition}:cognito-idp:\${AWS::Region}:\${AWS::AccountId}:userpool/eu-west-3_Example",
+            ],
+            "type": "cognito_user_pools",
+          },
+          "x-amazon-apigateway-authtype": "cognito_user_pools",
+        },
+      },
+    },
+    "info": {
+      "license": {
+        "name": "MIT",
+      },
+      "title": "Petstore",
+      "version": "1.0.0",
+    },
+    "openapi": "3.0.3",
+    "paths": {
+      "/pet": {
+        "post": {
+          "operationId": "addPet",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pet",
+                },
+              },
+            },
+            "required": true,
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "write:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-addPet/invocations",
+          },
+        },
+      },
+      "/pet/findByStatus": {
+        "get": {
+          "operationId": "findPetsByStatus",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "status",
+              "schema": {
+                "type": "string",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/Pet",
+                    },
+                    "type": "array",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "read:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-findPetsByStatus/invocations",
+          },
+        },
+      },
+      "/pet/{petId}": {
+        "delete": {
+          "operationId": "deletePet",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "petId",
+              "required": true,
+              "schema": {
+                "format": "int64",
+                "type": "integer",
+              },
+            },
+          ],
+          "responses": {
+            "204": {
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "write:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-deletePet/invocations",
+          },
+        },
+        "get": {
+          "operationId": "getPetById",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "petId",
+              "required": true,
+              "schema": {
+                "format": "int64",
+                "type": "integer",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+            "404": {
+              "description": "Pet not found",
+            },
+          },
+          "security": [
+            {
+              "api_key": [],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getPetById/invocations",
+          },
+        },
+      },
+      "/store/inventory": {
+        "get": {
+          "operationId": "getInventory",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "additionalProperties": {
+                      "format": "int32",
+                      "type": "integer",
+                    },
+                    "type": "object",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [],
+          "tags": [
+            "store",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getInventory/invocations",
+          },
+        },
+      },
+      "/user/{username}": {
+        "get": {
+          "operationId": "getUserByName",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "username",
+              "required": true,
+              "schema": {
+                "type": "string",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/User",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "read:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "user",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getUserByName/invocations",
+          },
+        },
+      },
+    },
+    "servers": [
+      {
+        "url": "https://petstore.example.com/v1",
+      },
+    ],
+  },
+  "findings": [
+    {
+      "message": "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings (9 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 4 more)",
+      "severity": "warning",
+    },
+  ],
+  "meta": {
+    "apiType": "rest",
+    "operations": 6,
+  },
+  "warnings": [
+    "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings (9 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 4 more)",
+  ],
+}
+`;
+
+exports[`export presets on petstore-31 > http-api gives an importable definition 1`] = `
+{
+  "document": {
+    "components": {
+      "schemas": {
+        "Category": {
+          "properties": {
+            "id": {
+              "format": "int64",
+              "type": "integer",
+            },
+            "name": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+        "Pet": {
+          "properties": {
+            "category": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Category",
+                },
+              ],
+              "description": "Category of the pet",
+            },
+            "id": {
+              "exclusiveMinimum": true,
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer",
+            },
+            "name": {
+              "example": "doggie",
+              "type": "string",
+            },
+            "nickname": {
+              "nullable": true,
+              "type": "string",
+            },
+            "owner": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/User",
+                },
+                {
+                  "enum": [
+                    null,
+                  ],
+                  "nullable": true,
+                  "type": "string",
+                },
+              ],
+              "nullable": true,
+            },
+            "photoUrls": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "picture": {
+              "format": "byte",
+              "type": "string",
+            },
+            "species": {
+              "enum": [
+                "dog",
+              ],
+            },
+            "status": {
+              "default": "available",
+              "enum": [
+                "available",
+                "pending",
+                "sold",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "name",
+            "photoUrls",
+          ],
+          "type": "object",
+        },
+        "User": {
+          "properties": {
+            "id": {
+              "format": "int64",
+              "type": "integer",
+            },
+            "username": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+      },
+      "securitySchemes": {
+        "api_key": {
+          "in": "header",
+          "name": "Authorization",
+          "type": "apiKey",
+          "x-amazon-apigateway-authorizer": {
+            "authorizerPayloadFormatVersion": "2.0",
+            "authorizerUri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-authorizer/invocations",
+            "enableSimpleResponses": true,
+            "identitySource": "$request.header.Authorization",
+            "type": "request",
+          },
+        },
+        "petstore_auth": {
+          "type": "oauth2",
+          "x-amazon-apigateway-authorizer": {
+            "identitySource": "$request.header.Authorization",
+            "jwtConfiguration": {
+              "audience": [
+                "petstore",
+              ],
+              "issuer": "https://auth.example.com",
+            },
+            "type": "jwt",
+          },
+        },
+      },
+    },
+    "info": {
+      "license": {
+        "name": "MIT",
+      },
+      "title": "Petstore",
+      "version": "1.0.0",
+    },
+    "openapi": "3.0.3",
+    "paths": {
+      "/pet": {
+        "post": {
+          "operationId": "addPet",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pet",
+                },
+              },
+            },
+            "required": true,
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "write:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-addPet",
+          },
+        },
+      },
+      "/pet/findByStatus": {
+        "get": {
+          "operationId": "findPetsByStatus",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "status",
+              "schema": {
+                "type": "string",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/Pet",
+                    },
+                    "type": "array",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "read:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-findPetsByStatus",
+          },
+        },
+      },
+      "/pet/{petId}": {
+        "delete": {
+          "operationId": "deletePet",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "petId",
+              "required": true,
+              "schema": {
+                "format": "int64",
+                "type": "integer",
+              },
+            },
+          ],
+          "responses": {
+            "204": {
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "write:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-deletePet",
+          },
+        },
+        "get": {
+          "operationId": "getPetById",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "petId",
+              "required": true,
+              "schema": {
+                "format": "int64",
+                "type": "integer",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+            "404": {
+              "description": "Pet not found",
+            },
+          },
+          "security": [
+            {
+              "api_key": [],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getPetById",
+          },
+        },
+      },
+      "/store/inventory": {
+        "get": {
+          "operationId": "getInventory",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "additionalProperties": {
+                      "format": "int32",
+                      "type": "integer",
+                    },
+                    "type": "object",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [],
+          "tags": [
+            "store",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getInventory",
+          },
+        },
+      },
+      "/user/{username}": {
+        "get": {
+          "operationId": "getUserByName",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "username",
+              "required": true,
+              "schema": {
+                "type": "string",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/User",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "read:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "user",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "payloadFormatVersion": "2.0",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getUserByName",
+          },
+        },
+      },
+    },
+    "servers": [
+      {
+        "url": "https://petstore.example.com/v1",
+      },
+    ],
+  },
+  "findings": [],
+  "meta": {
+    "apiType": "http",
+    "operations": 6,
+  },
+  "warnings": [],
+}
+`;
+
+exports[`export presets on petstore-31 > rest-api gives an importable definition 1`] = `
+{
+  "document": {
+    "components": {
+      "schemas": {
+        "Category": {
+          "properties": {
+            "id": {
+              "format": "int64",
+              "type": "integer",
+            },
+            "name": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+        "Pet": {
+          "properties": {
+            "category": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Category",
+                },
+              ],
+              "description": "Category of the pet",
+            },
+            "id": {
+              "exclusiveMinimum": true,
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer",
+            },
+            "name": {
+              "example": "doggie",
+              "type": "string",
+            },
+            "nickname": {
+              "nullable": true,
+              "type": "string",
+            },
+            "owner": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/User",
+                },
+                {
+                  "enum": [
+                    null,
+                  ],
+                  "nullable": true,
+                  "type": "string",
+                },
+              ],
+              "nullable": true,
+            },
+            "photoUrls": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "picture": {
+              "format": "byte",
+              "type": "string",
+            },
+            "species": {
+              "enum": [
+                "dog",
+              ],
+            },
+            "status": {
+              "default": "available",
+              "enum": [
+                "available",
+                "pending",
+                "sold",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "name",
+            "photoUrls",
+          ],
+          "type": "object",
+        },
+        "User": {
+          "properties": {
+            "id": {
+              "format": "int64",
+              "type": "integer",
+            },
+            "username": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+      },
+      "securitySchemes": {
+        "api_key": {
+          "in": "header",
+          "name": "x-api-key",
+          "type": "apiKey",
+        },
+        "petstore_auth": {
+          "in": "header",
+          "name": "Authorization",
+          "type": "apiKey",
+          "x-amazon-apigateway-authorizer": {
+            "providerARNs": [
+              "arn:\${AWS::Partition}:cognito-idp:\${AWS::Region}:\${AWS::AccountId}:userpool/eu-west-3_Example",
+            ],
+            "type": "cognito_user_pools",
+          },
+          "x-amazon-apigateway-authtype": "cognito_user_pools",
+        },
+      },
+    },
+    "info": {
+      "license": {
+        "name": "MIT",
+      },
+      "title": "Petstore",
+      "version": "1.0.0",
+    },
+    "openapi": "3.0.3",
+    "paths": {
+      "/pet": {
+        "post": {
+          "operationId": "addPet",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pet",
+                },
+              },
+            },
+            "required": true,
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "write:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-addPet/invocations",
+          },
+        },
+      },
+      "/pet/findByStatus": {
+        "get": {
+          "operationId": "findPetsByStatus",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "status",
+              "schema": {
+                "type": "string",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/Pet",
+                    },
+                    "type": "array",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "read:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-findPetsByStatus/invocations",
+          },
+        },
+      },
+      "/pet/{petId}": {
+        "delete": {
+          "operationId": "deletePet",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "petId",
+              "required": true,
+              "schema": {
+                "format": "int64",
+                "type": "integer",
+              },
+            },
+          ],
+          "responses": {
+            "204": {
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "write:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-deletePet/invocations",
+          },
+        },
+        "get": {
+          "operationId": "getPetById",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "petId",
+              "required": true,
+              "schema": {
+                "format": "int64",
+                "type": "integer",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Pet",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+            "404": {
+              "description": "Pet not found",
+            },
+          },
+          "security": [
+            {
+              "api_key": [],
+            },
+          ],
+          "tags": [
+            "pet",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getPetById/invocations",
+          },
+        },
+      },
+      "/store/inventory": {
+        "get": {
+          "operationId": "getInventory",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "additionalProperties": {
+                      "format": "int32",
+                      "type": "integer",
+                    },
+                    "type": "object",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [],
+          "tags": [
+            "store",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getInventory/invocations",
+          },
+        },
+      },
+      "/user/{username}": {
+        "get": {
+          "operationId": "getUserByName",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "username",
+              "required": true,
+              "schema": {
+                "type": "string",
+              },
+            },
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/User",
+                  },
+                },
+              },
+              "description": "Successful operation",
+            },
+          },
+          "security": [
+            {
+              "petstore_auth": [
+                "read:pets",
+              ],
+            },
+          ],
+          "tags": [
+            "user",
+          ],
+          "x-amazon-apigateway-integration": {
+            "httpMethod": "POST",
+            "passthroughBehavior": "when_no_match",
+            "type": "aws_proxy",
+            "uri": "arn:\${AWS::Partition}:apigateway:\${AWS::Region}:lambda:path/2015-03-31/functions/arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:petstore-getUserByName/invocations",
+          },
+        },
+      },
+    },
+    "servers": [
+      {
+        "url": "https://petstore.example.com/v1",
+      },
+    ],
+  },
+  "findings": [
+    {
+      "message": "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings (11 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 6 more)",
+      "severity": "warning",
+    },
+  ],
+  "meta": {
+    "apiType": "rest",
+    "operations": 6,
+  },
+  "warnings": [
+    "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings (11 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 6 more)",
+  ],
+}
+`;
