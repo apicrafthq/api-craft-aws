@@ -37,7 +37,7 @@ const run = (
   const context = fakeStepContext({ spec, config, options: { apiType, environment } });
   const output = authorizers.transform(structuredClone(spec), context) as OpenAPIDocument;
   const security = (name: string) => output.paths![`/pet/${name}`]!.get!.security;
-  const warnings = context.logger.entries.filter(({ level }) => level === 'warn').map(({ message }) => message);
+  const warnings = context.findings.filter(({ severity }) => severity === 'warning').map(({ message }) => message);
   return { output, security, schemes: output.components?.securitySchemes, warnings };
 };
 

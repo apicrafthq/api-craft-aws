@@ -1,4 +1,5 @@
 import type { PluginBrick } from '@apicrafthq/plugin-sdk';
+import { reportWarning } from '../../support/reportWarning';
 import { convertDocument } from './convertDocument';
 import { createReport } from './report';
 
@@ -10,7 +11,7 @@ export const openapi30: PluginBrick = {
     }
     const report = createReport(spec);
     const converted = convertDocument(spec, report);
-    report.log(context.logger);
+    report.publish((message) => reportWarning(context, message));
     return converted;
   },
 };

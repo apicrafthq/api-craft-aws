@@ -1,6 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type {
   ExportApi,
@@ -9,11 +8,13 @@ import type {
   OpenAPIDocument,
   OpenAPIHttpMethod,
   OutputContext,
+  OutputFinding,
   OutputSource,
   PluginConfigReader,
   ScriptLogger,
 } from '@apicrafthq/plugin-sdk';
 import { stringify } from 'yaml';
+import { createTemporaryDirectory } from './temporaryRoot';
 
 const HTTP_METHODS: OpenAPIHttpMethod[] = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
@@ -80,15 +81,22 @@ export interface FakeContextInput<O> {
 
 export const fakeStepContext = <O = Record<string, never>>(
   input: FakeContextInput<O> = {},
-): ExportStepContext<O> & { logger: RecordingLogger } => ({
-  source: fakeApi.slug,
-  api: fakeApi,
-  schema: input.schema ?? fakeSchema(input.spec ?? loadFixture('petstore-30')),
-  profile: { slug: 'rest-api' },
-  options: (input.options ?? {}) as O,
-  pluginConfig: fakePluginConfig(input.config),
-  logger: recordingLogger(),
-});
+): ExportStepContext<O> & { logger: RecordingLogger; findings: OutputFinding[] } => {
+  const findings: OutputFinding[] = [];
+  return {
+    source: fakeApi.slug,
+    api: fakeApi,
+    schema: input.schema ?? fakeSchema(input.spec ?? loadFixture('petstore-30')),
+    profile: { slug: 'rest-api' },
+    options: (input.options ?? {}) as O,
+    pluginConfig: fakePluginConfig(input.config),
+    logger: recordingLogger(),
+    findings,
+    report: (finding) => {
+      findings.push(finding);
+    },
+  };
+};
 
 export const fakeOutputSource = (input: Pick<FakeContextInput<never>, 'spec' | 'schema'> = {}): OutputSource => {
   const spec = input.spec ?? loadFixture('petstore-30');
@@ -99,7 +107,7 @@ export const fakeOutputContext = <O = Record<string, never>>(
   input: FakeContextInput<O> = {},
 ): OutputContext<O> & { logger: RecordingLogger; dispose: () => void } => {
   const spec = input.spec ?? loadFixture('petstore-30');
-  const workdir = mkdtempSync(join(tmpdir(), 'api-craft-aws-output-'));
+  const workdir = createTemporaryDirectory('output-');
   return {
     profile: { slug: 'rest-api' },
     options: (input.options ?? {}) as O,

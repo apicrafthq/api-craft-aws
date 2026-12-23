@@ -1,6 +1,6 @@
 # Signing requests
 
-The `aws:sigv4` middleware signs a request with AWS Signature Version 4, for routes protected by IAM. It works on the Free plan.
+The `aws:sigv4` middleware signs a request with AWS Signature Version 4, for routes protected by IAM. It works on the Free plan, with craftr 0.4.0-beta.1 or later, or the desktop app 0.5.0-beta.1 or later.
 
 ## Example
 
@@ -38,7 +38,7 @@ The `aws:sigv4` middleware signs a request with AWS Signature Version 4, for rou
    export API_CRAFT_VAR_AWS_SECRET_ACCESS_KEY
    ```
 
-   Declare the variables first: `craftr env write` puts an undeclared one in the committed environment file.
+   Declare the variables first: `craftr env write` refuses an undeclared one.
 
 4. Send a saved request:
 
@@ -59,7 +59,7 @@ The middleware reads API Craft variables only.
 
 It does not read `~/.aws`, AWS profiles or SSO, and calls neither STS nor any other service.
 
-Do not paste `AWS_...=value` lines into a `.secrets.env` file: API Craft writes these names differently there. Use the app or `craftr env write`.
+You can also paste `AWS_ACCESS_KEY_ID=value` lines into `apis/<api>/environments/<environment>.secrets.env`, which Git ignores. API Craft reads them under these names once the variables are declared.
 
 ### Temporary credentials and CI
 
@@ -87,9 +87,10 @@ The region is the first of:
 
 1. the `region` option;
 2. the host name, if it is `<id>.execute-api.<region>.amazonaws.com` (or `.com.cn`);
-3. the `AWS_REGION` variable.
+3. the `region` of the environment's `plugins.aws` settings, unless it holds `${...}` such as `${AWS::Region}`;
+4. the `AWS_REGION` variable.
 
-A custom domain needs 1 or 3. For one run:
+A custom domain needs 1, 3 or 4. For one run:
 
 ```sh
 craftr req run <resource>/<request> --api petstore --env <environment> --set middleware.aws:sigv4.region=us-east-2
@@ -101,9 +102,15 @@ To send one run unsigned, add `--disable-middleware aws:sigv4`.
 
 The method, path, query, body, `host` and every `x-amz-*` header. An existing `Authorization` header, such as a bearer token inherited from the API, is replaced with a warning.
 
+The request is sent with the signature, but API Craft shows `Authorization` and `X-Amz-Security-Token` as `<MASKED>` in the result, the trace, the console and the response history.
+
+The code snippets of the desktop app, its HAR format included, are built from the signed request: they can hold the real values of these two headers. Do not share them.
+
+craftr 0.4.0-beta.0 and the desktop app 0.5.0-beta.0 load the plugin, but the middleware refuses to sign there: they cannot mask these headers.
+
 ## Limits
 
-- **Signed headers are stored in clear.** `Authorization` and `X-Amz-Security-Token` appear as sent in the response history under `.api-craft/cache`, in the `--full` result and in the `-vv` trace of `craftr req run`. Do not share them, and do not use `--full` or `-vv` in CI logs.
 - `sigv4` must run last. A middleware that changes the request after it breaks the signature, and middlewares added on a resource, operation or request run after those of the API.
 - Multipart bodies cannot be signed.
+- `Authorization` and `X-Amz-Security-Token` are shown as `<MASKED>`, but a server that echoes them in its response shows them again.
 - A `+` written in the URL's query is read as a space. Write `%2B` for a plus sign.

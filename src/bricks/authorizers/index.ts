@@ -4,6 +4,7 @@ import { resolveSettings } from '../../config/resolveSettings';
 import { apiTypeOption, environmentOption } from '../../config/schemas';
 import type { GatewayType } from '../../config/types';
 import { describeProblem } from '../../support/problems';
+import { reportWarning } from '../../support/reportWarning';
 import { selectSecurity, type SchemeUse } from './selectSecurity';
 
 export interface AuthorizersOptions {
@@ -57,7 +58,7 @@ export const authorizers: PluginBrick<AuthorizersOptions> = {
     }
 
     for (const [message, locations] of warnings) {
-      context.logger.warn(describeProblem({ rule: 'authorizers', severity: 'warning', message, locations }));
+      reportWarning(context, describeProblem({ rule: 'authorizers', severity: 'warning', message, locations }));
     }
 
     if (spec.paths) spec.paths = paths;

@@ -47,7 +47,7 @@ Keep the keys the file already has.
 | `backendPath` | operation | path | Path on the backend. Default: the operation's path. |
 | `authorizers` | API, environment | JSON object | See [Authorizers](#authorizers). |
 | `stage` | environment | text | Value of `{stage}` in function names. |
-| `region` | environment | text | Default: `${AWS::Region}`, filled at import. |
+| `region` | environment | text | Default: `${AWS::Region}`, filled at import. Also used to [sign requests](sigv4.md#options). |
 | `accountId` | environment | text | Default: `${AWS::AccountId}`, filled at import. |
 | `functionQualifier` | environment | text | Lambda alias or version. |
 
@@ -176,7 +176,9 @@ Lambda authorizers:
 
 Keep `apiType` the same on every step and on the output.
 
-`craftr export run` prints the output's warnings. Step warnings appear with `-v`. `craftr export validate` uses the default parameter values and reports only the output's checks. A step that fails, such as `aws:authorizers` on a missing authorizer, is not reported: `craftr export run` does.
+`craftr export run` lists the warnings of the steps in `diagnostics` and those of the output in `outputWarnings`. The Export panel of the app shows them too.
+
+`craftr export validate` uses the default parameter values and writes nothing. It lists the warnings and errors of the steps, a step that stops the export such as `aws:authorizers` on a missing authorizer, and the findings of the output.
 
 ### `aws:openapi-30`
 

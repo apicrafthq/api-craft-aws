@@ -5,7 +5,7 @@ The plugin checks a definition against what API Gateway accepts.
 | Where | When to use it | Errors | Warnings |
 |---|---|---|---|
 | Output `aws:openapi` | You export a file for API Gateway. The presets use it. | Stop the export; no file is written. | Listed with the run result. |
-| Step `aws:check-limits` | Your profile ends with another output, such as `openapi`. | Stop the export. | Logged (`-v`); stop it with `failOnWarnings`. |
+| Step `aws:check-limits` | Your profile ends with another output, such as `openapi`. | Listed on the step; no file is written. | Listed on the step; report them as errors with `failOnWarnings`. |
 
 Put `aws:check-limits` after the steps that write integrations and authorizers: an operation without an integration is an error.
 
@@ -13,7 +13,7 @@ Put `aws:check-limits` after the steps that write integrations and authorizers: 
 { "use": "aws:check-limits", "options": { "apiType": "rest" } }
 ```
 
-`craftr export validate <profile>` lists the findings of the `aws:openapi` output without writing anything. It only does so when every step succeeds.
+`craftr export validate <profile>` lists the findings of the steps and of the `aws:openapi` output without writing anything. A step that stops the export, such as `aws:integrations` on a missing function name, is listed too, and the checks after it do not run.
 
 ## Rules
 

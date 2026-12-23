@@ -21,8 +21,16 @@ export const checkLimitsBrick: PluginBrick<CheckLimitsOptions> = {
       default: false,
     },
   },
-  transform: (spec, { api, options, logger }) => {
+  transform: (spec, { api, options, logger, report }) => {
     const problems = checkLimits(spec, options);
+    // API Craft 0.4.0-beta.0 has no `report`; with it, an error finding fails the run.
+    if (report) {
+      for (const problem of problems) {
+        const severity = options.failOnWarnings ? 'error' : problem.severity;
+        report({ severity, message: describeProblem(problem) });
+      }
+      return spec;
+    }
     const failing = problems.filter(({ severity }) => severity === 'error' || options.failOnWarnings);
     if (failing.length > 0) throw new Error(formatProblems(limitsTitle(options.apiType, api.slug), failing));
     for (const problem of problems) logger.warn(describeProblem(problem));

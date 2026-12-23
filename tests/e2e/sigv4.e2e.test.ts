@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createCraftrSandbox, type CraftrSandbox } from '../support/craftr';
@@ -62,6 +62,7 @@ describe('sigv4 middleware through craftr', () => {
     writeProjectJson(sandbox, environmentPath, {
       ...readProjectJson(sandbox, environmentPath),
       baseUrl: `http://127.0.0.1:${port}/v1`,
+      plugins: { aws: { region: 'eu-central-1' } },
     });
 
     mkdirSync(join(sandbox.directory, `apis/${API}/requests`), { recursive: true });
@@ -89,8 +90,16 @@ describe('sigv4 middleware through craftr', () => {
     received.length = 0;
   });
 
-  const run = (request: string, environment: Record<string, string>) =>
-    sandbox.run(['req', 'run', request, '--api', API, '--env', ENVIRONMENT], environment);
+  const run = (request: string, environment: Record<string, string>, flags: string[] = []) =>
+    sandbox.run(['req', 'run', request, '--api', API, '--env', ENVIRONMENT, ...flags], environment);
+
+  const readResponseHistory = (): string => {
+    const directory = join(sandbox.directory, '.api-craft/cache');
+    return readdirSync(directory, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
+      .join('\n');
+  };
 
   it('signs the request the server receives, in place of the bearer token', async () => {
     const result = await run('add-pet', { ...variables, ...credentials });
@@ -99,7 +108,7 @@ describe('sigv4 middleware through craftr', () => {
     expect(received).toHaveLength(1);
     expect(received[0].url).toContain('/v1/pet/a%20b?z=1&q=x%20y');
     expect(received[0].headers.authorization).toMatch(
-      /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/eu-west-3\/execute-api\/aws4_request/,
+      /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/eu-central-1\/execute-api\/aws4_request/,
     );
     expect(verifySignature(received[0], SECRET_ACCESS_KEY)).toBe(true);
     expect(verifySignature(received[0], 'another-secret')).toBe(false);
@@ -116,6 +125,35 @@ describe('sigv4 middleware through craftr', () => {
     expect(received[0].headers['x-amz-security-token']).toBe('example-session-token');
     expect(received[0].body.toString()).toBe('name=Rex+the+dog&tag=a%26b');
     expect(verifySignature(received[0], SECRET_ACCESS_KEY)).toBe(true);
+  });
+
+  it('keeps the signature and the session token out of the output and the history', async () => {
+    const result = await run(
+      'add-pet',
+      { ...variables, ...credentials, API_CRAFT_VAR_AWS_SESSION_TOKEN: 'example-session-token' },
+      ['--full', '-vv'],
+    );
+
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(verifySignature(received[0], SECRET_ACCESS_KEY)).toBe(true);
+    for (const shown of [result.stdout, result.stderr, readResponseHistory()]) {
+      expect(shown).toContain('<MASKED>');
+      expect(shown).not.toContain('Signature=');
+      expect(shown).not.toContain('example-session-token');
+    }
+  });
+
+  it('reads credentials from the lines of the secrets file named after the variables', async () => {
+    const secretsPath = join(sandbox.directory, `apis/${API}/environments/${ENVIRONMENT}.secrets.env`);
+    writeFileSync(secretsPath, `AWS_ACCESS_KEY_ID=AKIDEXAMPLE\nAWS_SECRET_ACCESS_KEY=${SECRET_ACCESS_KEY}\n`);
+    try {
+      const result = await run('add-pet', variables);
+
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(verifySignature(received[0], SECRET_ACCESS_KEY)).toBe(true);
+    } finally {
+      rmSync(secretsPath);
+    }
   });
 
   it('names a missing variable and sends nothing', async () => {

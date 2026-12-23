@@ -26,7 +26,7 @@ const run = (config: FakeConfig, options: Partial<IntegrationsOptions> = {}, spe
     options: { apiType: 'rest', environment: '', ...options },
   });
   const result = integrations.transform(spec, context) as OpenAPIDocument;
-  return { spec: result, warnings: context.logger.entries.filter(({ level }) => level === 'warn') };
+  return { spec: result, warnings: context.findings };
 };
 
 const operationOf = (spec: OpenAPIDocument, method: OpenAPIHttpMethod = 'get', path = '/pet/{petId}') =>

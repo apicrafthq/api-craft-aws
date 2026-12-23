@@ -3,6 +3,7 @@ import { apiTypeOption, environmentOption } from '../../config/schemas';
 import { resolveSettings } from '../../config/resolveSettings';
 import type { GatewayType } from '../../config/types';
 import { formatProblems, type Problem } from '../../support/problems';
+import { reportWarning } from '../../support/reportWarning';
 import { buildIntegration } from './buildIntegration';
 import { writeRequestValidators } from './requestValidation';
 
@@ -40,7 +41,7 @@ export const integrations: PluginBrick<IntegrationsOptions> = {
     if (apiType === 'rest') {
       writeRequestValidators(spec, gateway.operations);
     } else if (gateway.operations.some(({ settings }) => settings.requestValidation && settings.requestValidation !== 'none')) {
-      context.logger.warn('HTTP APIs have no request validation: the requestValidation setting is ignored');
+      reportWarning(context, 'HTTP APIs have no request validation: the requestValidation setting is ignored');
     }
     return spec;
   },

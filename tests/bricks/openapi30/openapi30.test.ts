@@ -6,7 +6,7 @@ import { fakeStepContext, loadFixture } from '../../support/fakeContext';
 const run = async (spec: unknown) => {
   const context = fakeStepContext({ spec: spec as OpenAPIDocument });
   const result = await openapi30.transform(spec as OpenAPIDocument, context);
-  return { result: result as any, warnings: context.logger.entries.map((entry) => entry.message) };
+  return { result: result as any, warnings: context.findings.map(({ message }) => message) };
 };
 
 const document = (rest: Record<string, unknown>) => ({

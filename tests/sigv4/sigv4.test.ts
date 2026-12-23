@@ -1,9 +1,9 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { PluginBeforeRequestContext } from '@apicrafthq/plugin-sdk';
+import type { MiddlewareTarget, PluginBeforeRequestContext } from '@apicrafthq/plugin-sdk';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { sigv4, type SigV4Options } from '../../src/sigv4';
-import { fakePluginConfig, recordingLogger } from '../support/fakeContext';
+import { fakePluginConfig, recordingLogger, type FakeConfig } from '../support/fakeContext';
 import { verifySignature, type ReceivedRequest } from './verifySignature';
 
 const ACCESS_KEY_ID = 'AKIDEXAMPLE';
@@ -17,6 +17,12 @@ interface SignInput {
   request?: Partial<Request>;
   options?: Partial<SigV4Options>;
   variables?: Record<string, string>;
+  target?: Partial<MiddlewareTarget>;
+  config?: FakeConfig;
+  /** What the app would send for the body. */
+  wireBody?: string;
+  /** Members an older API Craft does not give. */
+  without?: ('target' | 'maskHeader' | 'bodyBytes')[];
 }
 
 const sign = async (input: SignInput = {}) => {
@@ -29,16 +35,24 @@ const sign = async (input: SignInput = {}) => {
   };
   const logger = recordingLogger();
   const variables: Record<string, string> = input.variables ?? CREDENTIALS;
-  await sigv4.before!({
+  const maskedHeaders: string[] = [];
+  const context: PluginBeforeRequestContext<SigV4Options> = {
     request,
     options: { region: 'us-east-1', service: 'execute-api', ...input.options },
     var: ((name: string) => variables[name]) as PluginBeforeRequestContext['var'],
     logger,
-    pluginConfig: fakePluginConfig(),
+    pluginConfig: fakePluginConfig(input.config),
+    target: { api: 'petstore', ...input.target },
+    maskHeader: (name) => {
+      maskedHeaders.push(name);
+    },
+    bodyBytes: () => (request.body ? Buffer.from(input.wireBody ?? '') : undefined),
     cache: undefined as never,
     http: undefined as never,
-  });
-  return { request, logger };
+  };
+  for (const member of input.without ?? []) delete (context as unknown as Record<string, unknown>)[member];
+  await sigv4.before!(context);
+  return { request, logger, maskedHeaders };
 };
 
 const scopeOf = (request: Request): string => /Credential=[^/]+\/\d{8}\/([^,]+),/.exec(request.headers.authorization)![1];
@@ -84,8 +98,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** `wireBody` is written out by each case, so the body the middleware hashed is checked against it. */
-const signAndSend = async (input: SignInput & { path: string; wireBody?: string; contentType?: string }) => {
+/** `wireBody` is written out by each case: it stands for the bytes the app gives and sends. */
+const signAndSend = async (input: SignInput & { path: string; contentType?: string }) => {
   const signed = await sign({ ...input, request: { ...input.request, url: `${origin}${input.path}` } });
   const { request } = signed;
   expect(request.query).toEqual({});
@@ -183,6 +197,19 @@ describe('bodies and headers', () => {
     expect(verifySignature(received, SECRET_ACCESS_KEY)).toBe(true);
   });
 
+  it('signs the bytes the app gives, not its own serialization of the body', async () => {
+    const wireBody = '{ "name": "Rex" }';
+    const { received } = await signAndSend({
+      path: '/pets',
+      request: { method: 'POST', body: { contentType: 'application/json', data: { name: 'Rex' } } },
+      wireBody,
+      contentType: 'application/json',
+    });
+
+    expect(received.body.toString()).toBe(wireBody);
+    expect(verifySignature(received, SECRET_ACCESS_KEY)).toBe(true);
+  });
+
   it('refuses a multipart body before touching the request', async () => {
     const headers = { Authorization: 'Bearer example' };
     const body = { contentType: 'multipart/form-data', data: [] };
@@ -277,6 +304,59 @@ describe('region', () => {
       /region option.*execute-api\.<region>.*AWS_REGION/,
     );
   });
+});
+
+describe('region setting of the environment', () => {
+  const config: FakeConfig = {
+    environment: { prod: { region: 'eu-central-1' }, blank: { region: '' }, placeholder: { region: '${AWS::Region}' } },
+  };
+  const variables = { ...CREDENTIALS, AWS_REGION: 'ap-south-1' };
+  const custom = 'https://api.example.com/prod';
+
+  const signRegion = async (input: SignInput) => {
+    const { request } = await sign({ config, variables, ...input, options: { region: '', ...input.options } });
+    return scopeOf(request).split('/')[0];
+  };
+
+  it('wins over AWS_REGION', async () => {
+    expect(await signRegion({ request: { url: custom }, target: { environment: 'prod' } })).toBe('eu-central-1');
+  });
+
+  it('comes after the option and the host name', async () => {
+    const url = 'https://abc123.execute-api.eu-west-3.amazonaws.com/prod';
+    const target = { environment: 'prod' };
+
+    expect(await signRegion({ request: { url }, target })).toBe('eu-west-3');
+    expect(await signRegion({ request: { url: custom }, target, options: { region: 'us-west-2' } })).toBe('us-west-2');
+  });
+
+  it.each([undefined, 'blank', 'unconfigured', 'placeholder'])('is skipped for the environment %s', async (environment) => {
+    expect(await signRegion({ request: { url: custom }, target: { environment } })).toBe('ap-south-1');
+  });
+});
+
+describe('masking', () => {
+  it('masks the signature and the session token', async () => {
+    const { maskedHeaders, logger } = await sign();
+
+    expect(maskedHeaders).toEqual(['authorization', 'x-amz-security-token']);
+    expect(logger.entries).toEqual([]);
+  });
+});
+
+describe('on API Craft 0.4.0-beta.0', () => {
+  it.each([undefined, { contentType: 'text/plain', data: 'hello' }])(
+    'refuses to sign, before touching the request (body %o)',
+    async (body) => {
+      const headers = { Authorization: 'Bearer example' };
+      const request = { method: 'POST', headers, body };
+
+      await expect(sign({ request, without: ['target', 'maskHeader', 'bodyBytes'] })).rejects.toThrow(
+        'needs API Craft 0.4.0-beta.1 (desktop 0.5.0-beta.1) or later',
+      );
+      expect(headers).toEqual({ Authorization: 'Bearer example' });
+    },
+  );
 });
 
 describe('credentials', () => {

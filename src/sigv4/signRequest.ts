@@ -2,7 +2,6 @@ import { Sha256 } from '@aws-crypto/sha256-js';
 import { HttpRequest } from '@smithy/protocol-http';
 import { SignatureV4 } from '@smithy/signature-v4';
 import type { PluginBeforeRequestContext } from '@apicrafthq/plugin-sdk';
-import { serializeBody, type RequestBody } from './serializeBody';
 
 export interface SigningScope {
   region: string;
@@ -26,10 +25,10 @@ const collectQuery = (url: URL, extra: Record<string, string>): Record<string, s
 
 export const signRequest = async (
   request: MutableRequest,
+  body: Uint8Array | undefined,
   scope: SigningScope,
 ): Promise<{ replacedAuthorization: boolean }> => {
   const url = new URL(request.url);
-  const body = serializeBody(request.body as RequestBody | undefined);
   const query = collectQuery(url, request.query);
 
   const headers: Record<string, string> = { host: url.host };

@@ -94,7 +94,7 @@ export const configSchema = {
     region: {
       type: 'string',
       title: 'Region',
-      description: 'AWS region; resolved at import when empty.',
+      description: 'AWS region, also used to sign requests; resolved at import when empty.',
     },
     accountId: {
       type: 'string',

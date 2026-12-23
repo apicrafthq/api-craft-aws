@@ -12,7 +12,7 @@ An [API Craft](https://api-craft.dev) plugin for AWS API Gateway REST and HTTP A
 | Settings per API, resource, operation and environment | `plugins.aws` | Free |
 | Operation sidebar | API Gateway | Free |
 
-This is a beta. It needs API Craft 0.4.0-beta or later. No output has been imported into AWS yet.
+This is a beta. It needs craftr 0.4.0-beta.1 or later, or the desktop app 0.5.0-beta.1 or later. No output has been imported into AWS yet.
 
 ## Install
 
@@ -68,7 +68,7 @@ This needs a Pro license and a Petstore definition, such as [`tests/fixtures/pet
    aws apigateway import-rest-api --body fileb://dist/rest-api.json
    ```
 
-The export warns about three things here, which you can read with `craftr export run rest-api -v`:
+The export warns about three things here, listed in the result of `craftr export run` under `diagnostics` and `outputWarnings`:
 
 - `"authorizer": "iam"` replaces the Petstore's OAuth2 security. An operation with an `x-api-key` scheme keeps it: `GET /pet/{petId}` requires both IAM and an API key.
 - IAM does not check scopes.

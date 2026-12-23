@@ -264,3 +264,57 @@ describeWithLicense(`an export breaking an API Gateway rule${skipReason}`, () =>
     expect(existsSync(join(sandbox.directory, 'dist', `${profile}.json`))).toBe(false);
   });
 });
+
+describeWithLicense(`a step stopping the export${skipReason}`, () => {
+  let sandbox: CraftrSandbox;
+
+  beforeAll(async () => {
+    sandbox = createCraftrSandbox();
+    mkdirSync(join(sandbox.directory, 'dist'));
+    await createExportProject(sandbox, loadFixture('petstore-30'));
+
+    const apiPath = `apis/${API}/api.json`;
+    const unprotected = { integration: apiConfig.integration, functionName: apiConfig.functionName };
+    writeProjectJson(sandbox, apiPath, { ...readProjectJson(sandbox, apiPath), plugins: { aws: unprotected } });
+
+    const profile = readProjectJson(sandbox, 'apis/exports/rest-api.json');
+    writeProjectJson(sandbox, 'apis/exports/checked.json', {
+      ...profile,
+      transforms: [{ use: 'aws:check-limits', options: { apiType: 'rest' } }],
+      output: { kind: 'openapi', format: 'json', destination: { type: 'path', path: './dist/checked.json' } },
+    });
+  });
+
+  afterAll(() => sandbox?.dispose());
+
+  it('is reported by validate and run when an authorizer is missing', async () => {
+    const validation = await validateExport(sandbox, 'rest-api');
+    const finding = validation.diagnostics.find(({ code }: { code: string }) => code === 'EXPORT_STEP_FAILED');
+
+    expect(validation).toMatchObject({ exitCode: 1, valid: false });
+    expect(finding).toMatchObject({ severity: 'error', target: { kind: 'step' } });
+    expect(finding.message).toContain('without a configured authorizer');
+
+    const { exitCode, entry } = await runExport(sandbox, 'rest-api');
+
+    expect(exitCode).toBe(1);
+    expect(entry.error.message).toContain(finding.message);
+    expect(existsSync(join(sandbox.directory, 'dist/rest-api.json'))).toBe(false);
+  });
+
+  it('lists the findings of check-limits on its step, then writes no file', async () => {
+    const validation = await validateExport(sandbox, 'checked');
+    const findings = validation.diagnostics.filter(({ code }: { code: string }) => code === 'EXPORT_STEP_PROBLEM');
+
+    expect(validation).toMatchObject({ exitCode: 1, valid: false });
+    expect(findings.map(({ severity }: { severity: string }) => severity)).toEqual(
+      expect.arrayContaining(['warning', 'error']),
+    );
+
+    const { exitCode, entry } = await runExport(sandbox, 'checked');
+
+    expect(exitCode).toBe(1);
+    expect(entry.error.diagnostics).toEqual(findings);
+    expect(existsSync(join(sandbox.directory, 'dist/checked.json'))).toBe(false);
+  });
+});

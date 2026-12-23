@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { convertSchema } from '../../../src/bricks/openapi30/convertSchema';
 import { createReport } from '../../../src/bricks/openapi30/report';
-import { recordingLogger } from '../../support/fakeContext';
 
 const convert = (schema: unknown) => {
   const report = createReport();
-  const logger = recordingLogger();
+  const warnings: string[] = [];
   const result = convertSchema(schema, 'schema', report);
-  report.log(logger);
-  return { result, warnings: logger.entries.map((entry) => entry.message) };
+  report.publish((message) => warnings.push(message));
+  return { result, warnings };
 };
 
 const converted = (schema: unknown) => convert(schema).result;

@@ -1,4 +1,3 @@
-import type { ScriptLogger } from '@apicrafthq/plugin-sdk';
 import { describeProblem } from '../../support/problems';
 
 /** What converting one referenced schema loses, and where it leads. */
@@ -20,7 +19,7 @@ export interface Report {
   warn: (message: string, location: string) => void;
   removed: (kind: string, location: string) => void;
   hasWarnings: () => boolean;
-  log: (logger: ScriptLogger) => void;
+  publish: (warn: (message: string) => void) => void;
 }
 
 export const createReport = (root: unknown = {}, isProbe = false): Report => {
@@ -38,9 +37,9 @@ export const createReport = (root: unknown = {}, isProbe = false): Report => {
     warn,
     removed: (kind, location) => warn(`Removed ${kind}: OpenAPI 3.0 does not support it`, location),
     hasWarnings: () => locations.size > 0,
-    log: (logger) => {
+    publish: (emit) => {
       for (const [message, found] of locations) {
-        logger.warn(describeProblem({ rule: 'openapi-30', severity: 'warning', message, locations: found }));
+        emit(describeProblem({ rule: 'openapi-30', severity: 'warning', message, locations: found }));
       }
     },
   };

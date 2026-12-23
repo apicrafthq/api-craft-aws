@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createTemporaryDirectory } from './temporaryRoot';
 
 export const repositoryDirectory = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -23,7 +23,7 @@ export interface CraftrSandbox {
 
 export const createCraftrSandbox = (): CraftrSandbox => {
   if (!existsSync(craftrBinary)) throw new Error('craftr is missing: run scripts/install-craftr.sh');
-  const root = mkdtempSync(join(tmpdir(), 'api-craft-aws-craftr-'));
+  const root = createTemporaryDirectory('craftr-');
   const folder = (name: string): string => {
     const path = join(root, name);
     mkdirSync(path);

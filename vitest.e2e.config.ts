@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    globalSetup: ['tests/support/temporaryRoot.ts'],
     include: ['tests/e2e/**/*.test.ts'],
     reporters: ['verbose'],
     testTimeout: 120_000,

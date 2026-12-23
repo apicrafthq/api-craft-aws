@@ -11,3 +11,7 @@
 - The operation sidebar shows which integration and authorizer apply, and lets you edit
 - The SigV4 middleware signs requests with credentials held in API Craft variables
 - A config preset adds SigV4 signing to every request of an API
+- The SigV4 signature and session token are masked in results, traces and response history
+- The SigV4 middleware reads the region from the environment's settings, after the host name
+- Export validation and runs list the warnings and errors of each step of the plugin
+- This version needs craftr 0.4.0-beta.1 or desktop app 0.5.0-beta.1, or a later one

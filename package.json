@@ -21,7 +21,7 @@
     "@smithy/signature-v4": "^5.7.6"
   },
   "devDependencies": {
-    "@apicrafthq/plugin-sdk": "0.2.0-beta.0",
+    "@apicrafthq/plugin-sdk": "0.2.0-beta.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
     "eslint": "^10.17.0",

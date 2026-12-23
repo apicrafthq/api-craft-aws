@@ -37,10 +37,8 @@ describe('openapi output', () => {
     const { context, source } = setup(failingSpec());
     const findings = await openapiOutput.inspect!(source, context);
     const stepContext = fakeStepContext({ options: { apiType: 'rest' as const, maxResources: 300, failOnWarnings: true } });
-    const failure = await Promise.resolve()
-      .then(() => checkLimitsBrick.transform(failingSpec(), stepContext))
-      .catch((error: Error) => error.message);
-    expect(String(failure).split('\n').slice(1)).toEqual(findings.map((finding) => finding.message));
+    await checkLimitsBrick.transform(failingSpec(), stepContext);
+    expect(stepContext.findings.map(({ message }) => message)).toEqual(findings.map((finding) => finding.message));
   });
 
   it('refuses a definition with errors and writes nothing', async () => {
