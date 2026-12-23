@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: scripts/install-craftr.sh
+      - run: pnpm pack:plugin
+      - name: End-to-end tests
+        env:
+          TEST_LICENSE: ${{ secrets.API_CRAFT_TEST_LICENSE }}
+        run: |
+          set -euo pipefail
+          if [ -n "$TEST_LICENSE" ]; then
+            license_file="$(mktemp "$RUNNER_TEMP/license.XXXXXX")"
+            trap 'rm -f "$license_file"' EXIT
+            printf '%s' "$TEST_LICENSE" > "$license_file"
+            export API_CRAFT_LICENSE_FILE="$license_file"
+          fi
+          unset TEST_LICENSE
+          pnpm test:e2e
