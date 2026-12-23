@@ -21,6 +21,7 @@ Put `aws:check-limits` after the steps that write integrations and authorizers: 
 |---|---|---|---|---|
 | `openapi-version` | both | error | Not OpenAPI 3.0. Add `aws:openapi-30`. | [REST][rest-notes], [HTTP][http-openapi] |
 | `missing-integration` | both | error | An operation without integration. | |
+| `unsupported-integration` | HTTP | error | A `mock` integration, which only REST APIs have. | |
 | `path-characters` | REST | error | A segment with characters other than letters, digits and `_ - . , :`, or a parameter that is not a whole segment. | [notes][rest-notes] |
 | `greedy-position` | both | error | `{name+}` before the last segment. | [routes][http-routes] |
 | `sibling-parameters` | REST | error | Two parameter names under one parent path. Not confirmed on an AWS account. | [re:Post][siblings] |
