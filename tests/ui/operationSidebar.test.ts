@@ -19,11 +19,8 @@ const render = ({ api, resource, operation }: Levels = {}): UIElement[] =>
     signal: new AbortController().signal,
   });
 
-const group: UIElement = {
-  type: 'group',
-  label: 'API Gateway',
-  keys: ['integration', 'functionName', 'backendPath', 'authorizer'],
-};
+const fields: UIElement[] = ['integration', 'functionName', 'backendPath', 'authorizer']
+  .map((key) => ({ type: 'field', key }));
 const specAuthorizer: UIElement = { type: 'text', text: "Authorizer from the spec's security", muted: true };
 const muted = (text: string): UIElement => ({ type: 'text', text, muted: true });
 const noIntegration: UIElement = {
@@ -32,20 +29,28 @@ const noIntegration: UIElement = {
   tone: 'warning',
 };
 
+const missingEntry = (name: string): UIElement => ({
+  type: 'banner',
+  text: `No "${name}" entry in the API's authorizers: an export for API Gateway will refuse this operation `
+    + 'unless its environment defines one',
+  tone: 'warning',
+});
+const banners = (elements: UIElement[]): UIElement[] => elements.filter((element) => element.type === 'banner');
+
 describe('operationSidebar', () => {
   it('says that no level holds a setting', () => {
-    expect(render()).toEqual([muted('No API Gateway settings'), specAuthorizer, group]);
+    expect(render()).toEqual([muted('No API Gateway settings'), specAuthorizer, ...fields]);
   });
 
   it('warns when settings exist without an integration', () => {
-    expect(render({ api: { timeoutMs: 1000 } })).toEqual([noIntegration, specAuthorizer, group]);
+    expect(render({ api: { timeoutMs: 1000 } })).toEqual([noIntegration, specAuthorizer, ...fields]);
   });
 
   it.each([
     { backendUrl: 'https://petstore.example.com' },
     { authorizers: { petAuthorizer: { type: 'jwt', issuer: 'https://issuer.example.com', audience: ['pets'] } } },
   ])('warns about a missing integration when the API only holds %o', (api) => {
-    expect(render({ api })).toEqual([noIntegration, specAuthorizer, group]);
+    expect(render({ api })).toEqual([noIntegration, specAuthorizer, ...fields]);
   });
 
   it.each([
@@ -57,13 +62,13 @@ describe('operationSidebar', () => {
       { type: 'badge', text: 'Open', tone: 'warning' },
       muted('Set on this operation'),
       muted('API key required (REST only)'),
-      group,
+      ...fields,
     ]);
   });
 
   it('says nothing about an API key that the operation turns off', () => {
     const elements = render({ api: { apiKeyRequired: true }, operation: { apiKeyRequired: false } });
-    expect(elements).toEqual([noIntegration, specAuthorizer, group]);
+    expect(elements).toEqual([noIntegration, specAuthorizer, ...fields]);
   });
 
   it.each([
@@ -77,7 +82,7 @@ describe('operationSidebar', () => {
       muted(origin),
       { type: 'badge', text: 'IAM', tone: 'info' },
       muted(origin),
-      group,
+      ...fields,
     ]);
   });
 
@@ -93,7 +98,8 @@ describe('operationSidebar', () => {
       { type: 'text', text: 'Function: petstore-{operationId}' },
       { type: 'badge', text: 'petAuthorizer', tone: 'info' },
       muted('Set on this operation'),
-      group,
+      missingEntry('petAuthorizer'),
+      ...fields,
     ]);
   });
 
@@ -124,13 +130,34 @@ describe('operationSidebar', () => {
       expect(render({ api: value, resource: value, operation: value })).toEqual([
         muted('No API Gateway settings'),
         specAuthorizer,
-        group,
+        ...fields,
       ]);
     },
   );
 
+  it.each(['operation', 'resource', 'api'])('warns about an authorizer set on the %s without an entry', (level) => {
+    const elements = render({ [level]: { integration: 'mock', authorizer: 'petAuthorizer' } });
+
+    expect(banners(elements)).toEqual([missingEntry('petAuthorizer')]);
+  });
+
+  it.each([undefined, ['petAuthorizer'], { other: {} }])('warns when the API authorizers are %j', (authorizers) => {
+    const elements = render({ api: { authorizers }, operation: { integration: 'mock', authorizer: 'petAuthorizer' } });
+
+    expect(banners(elements)).toEqual([missingEntry('petAuthorizer')]);
+  });
+
+  it.each(['iam', 'none', 'petAuthorizer'])('does not warn about the authorizer %s', (authorizer) => {
+    const elements = render({
+      api: { authorizers: { petAuthorizer: { type: 'lambda', functionName: 'authorize' } } },
+      operation: { integration: 'mock', authorizer },
+    });
+
+    expect(banners(elements)).toEqual([]);
+  });
+
   it('only edits keys of the operation level', () => {
-    const keys = render().flatMap((element) => (element.type === 'group' ? element.keys : []));
+    const keys = render().flatMap((element) => (element.type === 'field' ? [element.key] : []));
     expect(keys).not.toHaveLength(0);
     for (const key of keys) expect(configSchema.perOperation).toHaveProperty(key);
   });

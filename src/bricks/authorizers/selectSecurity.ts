@@ -47,6 +47,9 @@ const readAlternatives = (security: unknown, subject: string): OpenAPISecurityRe
   return security as OpenAPISecurityRequirement[];
 };
 
+export const isMissingAuthorizer = (setting: string, authorizers: Record<string, unknown>): boolean =>
+  setting !== 'none' && setting !== 'iam' && !Object.hasOwn(authorizers, setting);
+
 const quote = (names: string[]): string => names.map((name) => `"${name}"`).join(', ');
 
 export const selectSecurity = (
@@ -92,7 +95,7 @@ export const selectSecurity = (
 
   const selectFromSettings = (setting: string): SecuritySelection => {
     if (setting === 'none') return { uses: [], warnings: [] };
-    if (setting !== 'iam' && !isConfigured(setting)) {
+    if (isMissingAuthorizer(setting, gateway.authorizers)) {
       throw new Error(`${location}: authorizer "${setting}" is not configured in the API or the environment`);
     }
     const schemeName = setting === 'iam' ? IAM_SCHEME_NAME : setting;

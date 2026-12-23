@@ -98,6 +98,22 @@ describe('scheme shapes', () => {
     expect(scheme!['x-amazon-apigateway-authorizer']).toMatchObject({ identitySource: identitySource.join(', ') });
   });
 
+  it.each([['region', 'not a region!'], ['accountId', 'abc']])('refuses a malformed %s used by an authorizer', (key, value) => {
+    const config = { ...configured({ petstore_auth: cognito }), environment: { production: { [key]: value } } };
+
+    expect(() => run(specOf({ pets: [{ petstore_auth: [] }] }), config, 'rest', 'production'))
+      .toThrow(`The ${key} of environment "production" must be`);
+  });
+
+  it('ignores a malformed region, account ID and backend URL that no authorizer uses', () => {
+    const config = {
+      ...configured({ petstore_auth: jwt }),
+      environment: { production: { region: 'not a region!', accountId: 'abc', backendUrl: 'not a url' } },
+    };
+
+    expect(() => run(specOf({ pets: [{ petstore_auth: [] }] }), config, 'rest', 'production')).not.toThrow();
+  });
+
   it('writes a Cognito authorizer on REST and keeps the scopes', () => {
     expect(shape(cognito, 'rest')).toEqual({
       security: [{ auth: ['read:pets'] }],

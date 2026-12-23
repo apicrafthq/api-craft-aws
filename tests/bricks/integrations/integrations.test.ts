@@ -171,6 +171,62 @@ describe('integrations brick', () => {
     expect(integrationOf(spec, 'delete')).toMatchObject({ type: 'mock', timeoutInMillis: 2000 });
   });
 
+  it.each<[string, FakeConfig, string]>([
+    ['the API', { api: { integration: 'http', backendUrl: 'not a url' } }, ''],
+    [
+      'environment "production"',
+      { api: proxy.api, environment: { production: { backendUrl: 'not a url' } } },
+      'production',
+    ],
+  ])('refuses a malformed backend URL of %s', (level, config, environment) => {
+    expect(() => run(config, { environment })).toThrow(`The backendUrl of ${level} must be an http or https URL`);
+  });
+
+  it('accepts a malformed API backend URL that the environment replaces', () => {
+    const config: FakeConfig = {
+      api: { integration: 'http', backendUrl: 'not a url' },
+      environment: { production: { backendUrl: 'https://petstore.example.com' } },
+    };
+
+    expect(integrationOf(run(config, { environment: 'production' }).spec))
+      .toMatchObject({ uri: 'https://petstore.example.com/pet/{petId}' });
+  });
+
+  it.each<[string, FakeConfig]>([['Lambda', lambda], ['mock', mock]])(
+    'ignores a malformed backend URL on a %s API',
+    (_integration, config) => {
+      expect(() => run({ api: { ...(config.api as object), backendUrl: 'not a url' } })).not.toThrow();
+    },
+  );
+
+  it.each([['region', 'not a region!'], ['accountId', 'abc']])(
+    'refuses a malformed %s used in a Lambda ARN',
+    (key, value) => {
+      const config: FakeConfig = { api: lambda.api, environment: { production: { [key]: value } } };
+
+      expect(() => run(config, { environment: 'production' }))
+        .toThrow(`The ${key} of environment "production" must be`);
+    },
+  );
+
+  it.each<[string, FakeConfig]>([['HTTP', proxy], ['mock', mock]])(
+    'ignores a malformed region and account ID on a %s API',
+    (_integration, config) => {
+      const environment = { production: { region: 'not a region!', accountId: 'abc' } };
+
+      expect(() => run({ ...config, environment }, { environment: 'production' })).not.toThrow();
+    },
+  );
+
+  it('ignores the account ID of an HTTP API calling a function by ARN', () => {
+    const config: FakeConfig = {
+      api: { integration: 'lambda', functionName: 'arn:aws:lambda:eu-west-1:000000000000:function:pets' },
+      environment: { production: { region: 'not a region!', accountId: 'abc' } },
+    };
+
+    expect(() => run(config, { apiType: 'http', environment: 'production' })).not.toThrow();
+  });
+
   it('keeps a hand-written integration', () => {
     const spec = petstore();
     spec.paths!['/pet/{petId}']!.get![INTEGRATION_KEY] = { type: 'mock' };

@@ -103,6 +103,7 @@ const cases: RuleCase[] = [
     failing: pathsOf('/pet', '/store'),
   },
   { rule: 'integration-timeout', options: rest, severity: 'error', passing: withTimeout(50), failing: withTimeout(49) },
+  { rule: 'integration-timeout', options: rest, severity: 'error', passing: withTimeout(50), failing: withTimeout(-5) },
   { rule: 'integration-timeout', options: rest, severity: 'warning', passing: withTimeout(29_000), failing: withTimeout(29_001) },
   { rule: 'integration-timeout', options: http, severity: 'error', passing: withTimeout(30_000), failing: withTimeout(30_001) },
   { rule: 'integration-timeout', options: http, severity: 'error', passing: withTimeout(50), failing: withTimeout(49) },

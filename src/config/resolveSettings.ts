@@ -1,6 +1,7 @@
 import type { ExportStepContext, OpenAPIDocument, OpenAPIHttpMethod } from '@apicrafthq/plugin-sdk';
 import { isRecord, mergeSettings, readFields } from './mergeSettings';
 import { configSchema } from './schemas';
+import { describeEnvironment } from './settingValues';
 import type { ApiSettings, AuthorizerSettings, EnvironmentSettings, GatewayOperation, GatewaySettings } from './types';
 
 const HTTP_METHODS: OpenAPIHttpMethod[] = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
@@ -64,7 +65,7 @@ const readEnvironment = (context: ExportStepContext<any>, environment: string): 
   if (environment === '') return {};
   const value = context.pluginConfig.environment(context.api.slug, environment);
   if (value === undefined) throw new Error(`Environment "${environment}" has no aws config, or does not exist`);
-  return readFields(value, configSchema.perEnvironment);
+  return { ...readFields(value, configSchema.perEnvironment), name: environment };
 };
 
 export const resolveSettings = (
@@ -76,7 +77,7 @@ export const resolveSettings = (
   const apiValue = context.pluginConfig.api(api);
   const apiSettings: ApiSettings = readFields(apiValue, configSchema.perApi);
   const environmentSettings = readEnvironment(context, environment);
-  const environmentAuthorizers = parseAuthorizers(environmentSettings.authorizers, `environment "${environment}"`);
+  const environmentAuthorizers = parseAuthorizers(environmentSettings.authorizers, describeEnvironment(environmentSettings));
   if (environmentSettings.authorizers !== undefined) environmentSettings.authorizers = environmentAuthorizers;
 
   const entries = Object.entries(context.schema.resources).flatMap(([resource, { operations }]) =>

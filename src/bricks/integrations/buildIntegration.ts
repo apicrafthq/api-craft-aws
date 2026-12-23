@@ -1,4 +1,5 @@
 import { lambdaFunctionArn, lambdaInvocationUri } from '../../config/arn';
+import { describeEnvironment, refuseMalformed } from '../../config/settingValues';
 import type { GatewayOperation, GatewaySettings, GatewayType } from '../../config/types';
 
 export type Integration = Record<string, unknown>;
@@ -29,10 +30,12 @@ const lambdaIntegration = (
 
 const httpIntegration = (
   { method, path, settings }: GatewayOperation,
-  { backendUrl }: GatewaySettings,
+  { backendUrl, environment }: GatewaySettings,
   apiType: GatewayType,
 ): Integration => {
   if (!backendUrl) throw new Error('An HTTP integration needs a backendUrl');
+  const level = environment.backendUrl === undefined ? 'the API' : describeEnvironment(environment);
+  refuseMalformed('backendUrl', backendUrl, level);
   const backendPath = (settings.backendPath ?? path).replace(/^\/?/, '/');
   const operationParameters = pathParameterNames(path);
   for (const [subject, value] of [['Backend URL', backendUrl], ['Backend path', backendPath]] as const) {

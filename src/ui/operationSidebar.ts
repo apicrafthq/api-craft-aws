@@ -1,5 +1,6 @@
 import type { UIContext, UIContribution, UIElement, UITone } from '@apicrafthq/plugin-sdk';
-import { mergeSettings, readFields, type MergedSettings, type SettingsLevel } from '../config/mergeSettings';
+import { isMissingAuthorizer } from '../bricks/authorizers/selectSecurity';
+import { isRecord, mergeSettings, readFields, type MergedSettings, type SettingsLevel } from '../config/mergeSettings';
 import { configSchema } from '../config/schemas';
 
 const INTEGRATION_NAMES = { lambda: 'Lambda', http: 'HTTP', mock: 'Mock' } as const;
@@ -9,6 +10,8 @@ const ORIGIN_TEXTS: Record<SettingsLevel, string> = {
   resource: 'From the resource',
   operation: 'Set on this operation',
 };
+
+const EDITED_KEYS = ['integration', 'functionName', 'backendPath', 'authorizer'] as const;
 
 const badge = (text: string, tone: UITone): UIElement => ({ type: 'badge', text, tone });
 const text = (content: string): UIElement => ({ type: 'text', text: content });
@@ -34,12 +37,19 @@ const describeTarget = ({ settings }: MergedSettings): UIElement[] => {
   return [];
 };
 
-const describeAuthorizer = ({ settings, origins }: MergedSettings): UIElement[] => {
+const describeAuthorizer = ({ settings, origins }: MergedSettings, apiAuthorizers: unknown): UIElement[] => {
   const { authorizer } = settings;
   if (!authorizer) return [mutedText("Authorizer from the spec's security")];
   const authorizerBadge =
     authorizer === 'none' ? badge('Open', 'warning') : badge(authorizer === 'iam' ? 'IAM' : authorizer, 'info');
-  return [authorizerBadge, ...originText(origins.authorizer)];
+  // No environment is selected here, and one may define the entry.
+  const missingEntry = isMissingAuthorizer(authorizer, isRecord(apiAuthorizers) ? apiAuthorizers : {})
+    ? [warningBanner(
+      `No "${authorizer}" entry in the API's authorizers: an export for API Gateway will refuse this operation `
+        + 'unless its environment defines one',
+    )]
+    : [];
+  return [authorizerBadge, ...originText(origins.authorizer), ...missingEntry];
 };
 
 const describeApiKey = ({ settings }: MergedSettings): UIElement[] =>
@@ -48,13 +58,14 @@ const describeApiKey = ({ settings }: MergedSettings): UIElement[] =>
 const render = ({ target, value, pluginConfig }: UIContext<'operation.sidebar'>): UIElement[] => {
   const apiValue = pluginConfig.api(target.api);
   const merged = mergeSettings(apiValue, pluginConfig.resource(target.api, target.resource), value);
-  const hasApiSettings = Object.keys(readFields(apiValue, configSchema.perApi)).length > 0;
+  const apiSettings = readFields(apiValue, configSchema.perApi);
+  const hasApiSettings = Object.keys(apiSettings).length > 0;
   return [
     ...describeIntegration(merged, hasApiSettings),
     ...describeTarget(merged),
-    ...describeAuthorizer(merged),
+    ...describeAuthorizer(merged, apiSettings.authorizers),
     ...describeApiKey(merged),
-    { type: 'group', label: 'API Gateway', keys: ['integration', 'functionName', 'backendPath', 'authorizer'] },
+    ...EDITED_KEYS.map((key): UIElement => ({ type: 'field', key })),
   ];
 };
 

@@ -737,7 +737,7 @@ exports[`export presets on petstore-30 > rest-api gives an importable definition
   },
   "findings": [
     {
-      "message": "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings (9 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 4 more)",
+      "message": "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them, or to fail when you give the AWS CLI its --fail-on-warnings flag (9 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 4 more)",
       "severity": "warning",
     },
   ],
@@ -746,7 +746,7 @@ exports[`export presets on petstore-30 > rest-api gives an importable definition
     "operations": 6,
   },
   "warnings": [
-    "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings (9 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 4 more)",
+    "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them, or to fail when you give the AWS CLI its --fail-on-warnings flag (9 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 4 more)",
   ],
 }
 `;
@@ -1526,7 +1526,7 @@ exports[`export presets on petstore-31 > rest-api gives an importable definition
   },
   "findings": [
     {
-      "message": "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings (11 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 6 more)",
+      "message": "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them, or to fail when you give the AWS CLI its --fail-on-warnings flag (11 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 6 more)",
       "severity": "warning",
     },
   ],
@@ -1535,7 +1535,7 @@ exports[`export presets on petstore-31 > rest-api gives an importable definition
     "operations": 6,
   },
   "warnings": [
-    "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings (11 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 6 more)",
+    "REST APIs do not support format int64, format int32, exclusiveMinimum, example, default, nullable in schemas: remove them, or expect the import to ignore them, or to fail when you give the AWS CLI its --fail-on-warnings flag (11 locations: #/paths/~1pet~1{petId}/get/parameters/0/schema (format int64), #/paths/~1pet~1{petId}/delete/parameters/0/schema (format int64), #/paths/~1store~1inventory/get/responses/200/content/application~1json/schema/additionalProperties (format int32), #/components/schemas/Pet/properties/id (exclusiveMinimum, format int64), #/components/schemas/Pet/properties/name (example), and 6 more)",
   ],
 }
 `;

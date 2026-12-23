@@ -1,10 +1,17 @@
+import { describeEnvironment, refuseMalformed } from './settingValues';
 import type { EnvironmentSettings } from './types';
 
 const FUNCTION_NAME_TOKENS = ['stage', 'operationId', 'resource'];
 
-const regionOf = (environment: EnvironmentSettings): string => environment.region || '${AWS::Region}';
+const regionOf = (environment: EnvironmentSettings): string => {
+  refuseMalformed('region', environment.region, describeEnvironment(environment));
+  return environment.region || '${AWS::Region}';
+};
 
-const accountOf = (environment: EnvironmentSettings): string => environment.accountId || '${AWS::AccountId}';
+const accountOf = (environment: EnvironmentSettings): string => {
+  refuseMalformed('accountId', environment.accountId, describeEnvironment(environment));
+  return environment.accountId || '${AWS::AccountId}';
+};
 
 export const lambdaFunctionArn = (
   functionName: string,

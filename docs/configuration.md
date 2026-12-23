@@ -43,13 +43,15 @@ Keep the keys the file already has.
 | `apiKeyRequired` | API, resource, operation | boolean | Requires `x-api-key`. REST only. |
 | `requestValidation` | API, resource, operation | `none`, `params`, `body`, `all` | What API Gateway validates. REST only. |
 | `timeoutMs` | API, resource, operation | integer | Integration timeout. |
-| `backendUrl` | API, environment | URL | Base URL of `http` integrations. The environment wins. |
+| `backendUrl` | API, environment | `http` or `https` URL | Base URL of `http` integrations. The environment wins. |
 | `backendPath` | operation | path | Path on the backend. Default: the operation's path. |
 | `authorizers` | API, environment | JSON object | See [Authorizers](#authorizers). |
 | `stage` | environment | text | Value of `{stage}` in function names. |
-| `region` | environment | text | Default: `${AWS::Region}`, filled at import. Also used to [sign requests](sigv4.md#options). |
-| `accountId` | environment | text | Default: `${AWS::AccountId}`, filled at import. |
+| `region` | environment | region name, such as `eu-west-1` | Default: `${AWS::Region}`, filled at import. Also used to [sign requests](sigv4.md#options). |
+| `accountId` | environment | 12 digits | Default: `${AWS::AccountId}`, filled at import. |
 | `functionQualifier` | environment | text | Lambda alias or version. |
+
+The forms of the app accept any text. The export refuses a malformed `region`, `accountId` or `backendUrl` only where it uses it: `backendUrl` for `http` integrations, `region` and `accountId` in the Lambda and Cognito ARNs. The steps `aws:integrations` and `aws:authorizers` always refuse a malformed `authorizers` object. A value holding a placeholder, such as `${AWS::Region}` or `${stageVariables.host}`, is not checked. The [checks](checks.md) refuse a `timeoutMs` that API Gateway does not accept.
 
 ## Environments
 
@@ -196,6 +198,7 @@ In an operation's Definition tab, the API Gateway block shows:
 - the function name (tokens not replaced) or backend path;
 - the authorizer and its level, `Open` for `none`;
 - whether an API key is required;
+- a warning when `authorizer` names a scheme that the API's `authorizers` do not hold: an environment can still define it;
 - fields for `integration`, `functionName`, `backendPath` and `authorizer`.
 
-It reads settings only, not the definition: a hand-written integration does not show.
+It reads settings only, not the definition: a hand-written integration does not show, and a `security` requirement of the definition without an authorizer is only reported by the export.

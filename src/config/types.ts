@@ -21,6 +21,7 @@ export interface OperationSettings extends IntegrationSettings {
 }
 
 export interface EnvironmentSettings {
+  name?: string; // of the environment, not a stored setting
   stage?: string;
   region?: string; // absent: ${AWS::Region}
   accountId?: string; // absent: ${AWS::AccountId}

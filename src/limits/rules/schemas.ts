@@ -32,7 +32,7 @@ export const checkSchemas = (spec: OpenAPIDocument, { apiType }: LimitOptions): 
     ...groupedProblem(
       'schema-keywords',
       'warning',
-      `REST APIs do not support ${[...found].join(', ')} in schemas: remove them, or expect the import to ignore them or to fail with --fail-on-warnings`,
+      `REST APIs do not support ${[...found].join(', ')} in schemas: remove them, or expect the import to ignore them, or to fail when you give the AWS CLI its --fail-on-warnings flag`,
       locations,
     ),
   ];
