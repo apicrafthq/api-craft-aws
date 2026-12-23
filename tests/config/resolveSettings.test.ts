@@ -77,6 +77,17 @@ describe('resolveSettings', () => {
       .toEqual({ authorizer: 'iam' });
   });
 
+  it('does not take the settings of another operation with the same operationId', () => {
+    const duplicated: OpenAPIDocument = {
+      ...spec,
+      paths: { ...spec.paths, '/admin': { delete: { operationId: 'getPet', responses: {} } } },
+    };
+    const context = fakeStepContext({ config: { operation: { 'pet/read': { authorizer: 'none' } } }, schema });
+
+    expect(resolveSettings(duplicated, context, '').operations.map(({ settings }) => settings))
+      .toEqual([{ authorizer: 'none' }, {}, {}]);
+  });
+
   it('lets the environment replace the backend URL and authorizers name by name', () => {
     const settings = resolve({
       api: {

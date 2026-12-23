@@ -83,13 +83,22 @@ export const resolveSettings = (
     Object.entries(operations).map(([name, entry]) => ({ ...entry, resource, name })),
   );
 
+  // A duplicate operationId must not give an operation the settings, such as an open authorizer, of another one.
+  const findMoved = (operationId: string | undefined) => {
+    const candidates = entries.filter((candidate) =>
+      operationId
+      && candidate.operationId === operationId
+      && !spec.paths?.[candidate.path]?.[candidate.method.toLowerCase() as OpenAPIHttpMethod]);
+    return candidates.length === 1 ? candidates[0] : undefined;
+  };
+
   const operations: GatewayOperation[] = [];
   for (const [path, pathItem] of Object.entries(spec.paths ?? {})) {
     for (const method of HTTP_METHODS) {
       const operation = pathItem[method];
       if (!operation) continue;
       const entry = entries.find((candidate) => candidate.path === path && candidate.method.toLowerCase() === method)
-        ?? entries.find((candidate) => operation.operationId && candidate.operationId === operation.operationId);
+        ?? findMoved(operation.operationId);
       const { settings } = mergeSettings(
         apiValue,
         entry && context.pluginConfig.resource(api, entry.resource),
