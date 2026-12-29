@@ -26,24 +26,34 @@ const variables = {
 describe('sigv4 middleware through craftr', () => {
   let sandbox: CraftrSandbox;
   let server: Server;
+  let otherServer: Server;
   const received: ReceivedRequest[] = [];
+  const receivedElsewhere: ReceivedRequest[] = [];
+  let answers: { status: number; location?: string }[] = [];
 
-  beforeAll(async () => {
-    server = createServer((request, response) => {
+  const listen = async (log: ReceivedRequest[]): Promise<Server> => {
+    const listening = createServer((request, response) => {
       const chunks: Buffer[] = [];
       request.on('data', (chunk: Buffer) => chunks.push(chunk));
       request.on('end', () => {
-        received.push({
+        log.push({
           method: request.method!,
           url: request.url!,
           headers: request.headers as Record<string, string>,
           body: Buffer.concat(chunks),
         });
-        response.setHeader('content-type', 'application/json');
+        const { status, location } = (log === received ? answers.shift() : undefined) ?? { status: 200 };
+        response.writeHead(status, { 'content-type': 'application/json', ...(location ? { location } : {}) });
         response.end('{}');
       });
     });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => listening.listen(0, '127.0.0.1', resolve));
+    return listening;
+  };
+
+  beforeAll(async () => {
+    server = await listen(received);
+    otherServer = await listen(receivedElsewhere);
 
     sandbox = createCraftrSandbox();
     await createPetstoreProject(sandbox, loadFixture('petstore-30'));
@@ -73,6 +83,11 @@ describe('sigv4 middleware through craftr', () => {
       params: { query: { q: { value: 'x y*~+é/', enabled: true } } },
       body: { contentType: 'application/json', data: { name: 'Rex' } },
     });
+    writeProjectJson(sandbox, `apis/${API}/requests/get-pet.json`, {
+      version: 1,
+      name: 'get-pet',
+      operation: { method: 'GET', url: '/pet' },
+    });
     writeProjectJson(sandbox, `apis/${API}/requests/add-form.json`, {
       version: 1,
       name: 'add-form',
@@ -83,11 +98,14 @@ describe('sigv4 middleware through craftr', () => {
 
   afterAll(async () => {
     server?.close();
+    otherServer?.close();
     sandbox?.dispose();
   });
 
   beforeEach(() => {
     received.length = 0;
+    receivedElsewhere.length = 0;
+    answers = [];
   });
 
   const run = (request: string, environment: Record<string, string>, flags: string[] = []) =>
@@ -141,6 +159,33 @@ describe('sigv4 middleware through craftr', () => {
       expect(shown).not.toContain('Signature=');
       expect(shown).not.toContain('example-session-token');
     }
+  });
+
+  it('sends a valid signature on every retry', async () => {
+    answers = [{ status: 503 }, { status: 503 }];
+
+    const result = await run('get-pet', { ...variables, ...credentials }, ['--retries', '2']);
+
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(received).toHaveLength(3);
+    for (const attempt of received) expect(verifySignature(attempt, SECRET_ACCESS_KEY)).toBe(true);
+  });
+
+  it.each([301, 302, 303, 307, 308])('sends no signature to the other host of a %i redirect', async (status) => {
+    const { port } = otherServer.address() as AddressInfo;
+    answers = [{ status, location: `http://localhost:${port}/elsewhere` }];
+
+    const result = await run('add-pet', {
+      ...variables,
+      ...credentials,
+      API_CRAFT_VAR_AWS_SESSION_TOKEN: 'example-session-token',
+    });
+
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(verifySignature(received[0], SECRET_ACCESS_KEY)).toBe(true);
+    expect(receivedElsewhere).toHaveLength(1);
+    expect(receivedElsewhere[0].headers).not.toHaveProperty('authorization');
+    expect(receivedElsewhere[0].headers).not.toHaveProperty('x-amz-security-token');
   });
 
   it('reads credentials from the lines of the secrets file named after the variables', async () => {

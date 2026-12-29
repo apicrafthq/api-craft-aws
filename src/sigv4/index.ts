@@ -43,7 +43,7 @@ const readBody = (context: PluginBeforeRequestContext<SigV4Options>): Uint8Array
 const before = async (context: PluginBeforeRequestContext<SigV4Options>): Promise<void> => {
   // API Craft 0.4.0-beta.0 loads this plugin, and would store the signed headers in clear.
   if (!context.maskHeader) {
-    throw new Error('The sigv4 middleware needs API Craft 0.4.0-beta.1 (desktop 0.5.0-beta.1) or later');
+    throw new Error('The sigv4 middleware needs API Craft 0.4.0-beta.2 (desktop 0.5.0-beta.2) or later');
   }
   const service = context.options.service.trim() || 'execute-api';
   if (service.toLowerCase() === 's3') throw new Error('The sigv4 middleware does not sign S3 requests');

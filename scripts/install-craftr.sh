@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version=0.4.0-beta.1
+version=0.4.0-beta.4
 
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64) target=linux-x64; expected=8828f8f260d86a04995f80e8561d144bad25d429d1f57000c52f8326d44c63ba ;;
-  Linux-aarch64 | Linux-arm64) target=linux-arm64; expected=cbbd883040535c2b7dbc5be1409c2873b104d0f519f554c001507ec0f5e63057 ;;
-  Darwin-x86_64) target=darwin-x64; expected=e18ad8a5b46c0253c278483042f58d8ca33060c7551831829a94d2446b1f30fe ;;
-  Darwin-arm64) target=darwin-arm64; expected=b008387a8706b99e0bec67ee435d1031d212d161ac55435aed02dce87af3b0ef ;;
+  Linux-x86_64) target=linux-x64; expected=8094264ef47bbcaa9a60239f5be8ad9519fe2da1e12b355978a65933774161be ;;
+  Linux-aarch64 | Linux-arm64) target=linux-arm64; expected=f56571250124b386792292160e808567c19ce4b80c4d039ddc47b97f8d7abb07 ;;
+  Darwin-x86_64) target=darwin-x64; expected=56f6d570752f848b26c0693f5b5c3efe5cb9744b531afb7f4d60ea77f85dd29b ;;
+  Darwin-arm64) target=darwin-arm64; expected=6caf502ef483f01adfcbe71aa12501a43bdcd0ef2ea37f3057e06edff82f85e1 ;;
   *) echo "craftr has no build for $(uname -s) $(uname -m)" >&2; exit 1 ;;
 esac
 

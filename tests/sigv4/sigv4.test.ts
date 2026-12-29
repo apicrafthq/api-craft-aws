@@ -352,7 +352,7 @@ describe('on API Craft 0.4.0-beta.0', () => {
       const request = { method: 'POST', headers, body };
 
       await expect(sign({ request, without: ['target', 'maskHeader', 'bodyBytes'] })).rejects.toThrow(
-        'needs API Craft 0.4.0-beta.1 (desktop 0.5.0-beta.1) or later',
+        'needs API Craft 0.4.0-beta.2 (desktop 0.5.0-beta.2) or later',
       );
       expect(headers).toEqual({ Authorization: 'Bearer example' });
     },

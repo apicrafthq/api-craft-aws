@@ -1,6 +1,6 @@
 # Signing requests
 
-The `aws:sigv4` middleware signs a request with AWS Signature Version 4, for routes protected by IAM. It works on the Free plan, with craftr 0.4.0-beta.1 or later, or the desktop app 0.5.0-beta.1 or later.
+The `aws:sigv4` middleware signs a request with AWS Signature Version 4, for routes protected by IAM. It works on the Free plan, with craftr 0.4.0-beta.2 or later, or the desktop app 0.5.0-beta.2 or later.
 
 ## Example
 
@@ -19,6 +19,8 @@ The `aws:sigv4` middleware signs a request with AWS Signature Version 4, for rou
      }
    }
    ```
+
+   From craftr 0.4.0-beta.3 and desktop app 0.5.0-beta.3, a project created without inheritance ignores these defaults and **sends its requests unsigned**. Turn inheritance on with `craftr project migrate`, after a preview with `--dry-run`.
 
 2. Declare the variables in `apis/petstore/environments/schema.json`, inside `variables`:
 
@@ -104,13 +106,23 @@ The method, path, query, body, `host` and every `x-amz-*` header. An existing `A
 
 The request is sent with the signature, but API Craft shows `Authorization` and `X-Amz-Security-Token` as `<MASKED>` in the result, the trace, the console and the response history.
 
-The code snippets of the desktop app, its HAR format included, are built from the signed request: they can hold the real values of these two headers. Do not share them.
+The code snippets of the desktop app, its HAR format included, also show `<MASKED>`, with a notice: only the craftr tab can be replayed.
 
-craftr 0.4.0-beta.0 and the desktop app 0.5.0-beta.0 load the plugin, but the middleware refuses to sign there: they cannot mask these headers.
+### Older versions
+
+- craftr 0.4.0-beta.1 and the desktop app 0.5.0-beta.1 still sign, but send `X-Amz-Security-Token` to the server a redirect points to, even on another host. That desktop app also puts the real signed headers in its code snippets.
+- craftr 0.4.0-beta.0 and the desktop app 0.5.0-beta.0 load the plugin, but the middleware refuses to sign there: they cannot mask these headers.
+
+## Retries and redirects
+
+- A retry resends the same signature, which AWS accepts for a few minutes only.
+- A redirect is not signed again. On the same origin, it carries the signature of the first URL, which API Gateway refuses.
+- On another origin, API Craft drops `Authorization` and `X-Amz-Security-Token`.
 
 ## Limits
 
 - `sigv4` must run last. A middleware that changes the request after it breaks the signature, and middlewares added on a resource, operation or request run after those of the API.
 - Multipart bodies cannot be signed.
+- A request with a full URL to another host is still signed when it inherits `sigv4`, and that host receives the session token. Disable the middleware on such a request.
 - `Authorization` and `X-Amz-Security-Token` are shown as `<MASKED>`, but a server that echoes them in its response shows them again.
 - A `+` written in the URL's query is read as a space. Write `%2B` for a plus sign.
