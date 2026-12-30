@@ -19,8 +19,8 @@ importers:
         version: 5.7.6
     devDependencies:
       '@apicrafthq/plugin-sdk':
-        specifier: 0.2.0-beta.1
-        version: 0.2.0-beta.1
+        specifier: 0.2.0-beta.2
+        version: 0.2.0-beta.2
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0)
@@ -45,11 +45,11 @@ importers:
 
 packages:
 
-  '@apicrafthq/plugin-sdk@0.2.0-beta.1':
-    resolution: {integrity: sha512-/9mCrbLYCcRnmPYepM1zaYz8RyAiYiZoeXUNjLDv5kW2qiQom80b2PtoP1HeExfsVXzg2dHzAH4SJl0gOmBB5A==}
+  '@apicrafthq/plugin-sdk@0.2.0-beta.2':
+    resolution: {integrity: sha512-nOPeoGerFOPyrM6RnXsUk39yfChHFuNnx8CUaqO3TcV4+Uh++GFIXwOE2QPNetTfZnWVAMauB/LAVv8FH9Fnng==}
 
-  '@apicrafthq/script-sdk@0.3.0-beta.1':
-    resolution: {integrity: sha512-AUoMYxc54nIeE234iX81FPc6VYmxXKmDhyGyzqExFbV4HuIpI/9x5LWcB28/4t40IwbSN0HvTtzdEYnMXyxgAw==}
+  '@apicrafthq/script-sdk@0.3.0-beta.3':
+    resolution: {integrity: sha512-0WpcPfx9VFHhZ9XhEqlS0KvuNm9SGYubL0lGR9sdg5rOyuAvTV0SEIVvWoMi9HsR/8E+HVUTlYcxmKufAtUvoA==}
 
   '@aws-crypto/sha256-js@6.0.1':
     resolution: {integrity: sha512-mCuicv5ytI6EeyXFLFZLf0rkSrlT7LjU2iQKtFdzwcz9DCh1sfvItBLYWZN06kfwGbjyG3gZ7eAGZLilxZ/YTQ==}
@@ -925,11 +925,11 @@ packages:
 
 snapshots:
 
-  '@apicrafthq/plugin-sdk@0.2.0-beta.1':
+  '@apicrafthq/plugin-sdk@0.2.0-beta.2':
     dependencies:
-      '@apicrafthq/script-sdk': 0.3.0-beta.1
+      '@apicrafthq/script-sdk': 0.3.0-beta.3
 
-  '@apicrafthq/script-sdk@0.3.0-beta.1': {}
+  '@apicrafthq/script-sdk@0.3.0-beta.3': {}
 
   '@aws-crypto/sha256-js@6.0.1':
     dependencies:

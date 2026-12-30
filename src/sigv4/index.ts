@@ -12,7 +12,7 @@ export interface SigV4Options {
 
 type ReadVariable = (name: string) => string;
 
-const readCredentials = (read: ReadVariable): SigningScope['credentials'] => {
+const readCredentials = (read: ReadVariable, hasEnvironment: boolean): SigningScope['credentials'] => {
   const accessKeyId = read('AWS_ACCESS_KEY_ID');
   const secretAccessKey = read('AWS_SECRET_ACCESS_KEY');
   const sessionToken = read('AWS_SESSION_TOKEN');
@@ -21,7 +21,10 @@ const readCredentials = (read: ReadVariable): SigningScope['credentials'] => {
     ...(secretAccessKey ? [] : ['AWS_SECRET_ACCESS_KEY']),
   ];
   if (missing.length > 0) {
-    throw new Error(`Set ${missing.join(' and ')} in this environment (as a secret) to sign requests`);
+    const names = missing.join(' and ');
+    throw new Error(hasEnvironment
+      ? `Set ${names} in this environment (as a secret) to sign requests`
+      : `Select an environment that holds ${names} (as a secret) to sign requests`);
   }
   return { accessKeyId, secretAccessKey, ...(sessionToken ? { sessionToken } : {}) };
 };
@@ -43,12 +46,12 @@ const readBody = (context: PluginBeforeRequestContext<SigV4Options>): Uint8Array
 const before = async (context: PluginBeforeRequestContext<SigV4Options>): Promise<void> => {
   // API Craft 0.4.0-beta.0 loads this plugin, and would store the signed headers in clear.
   if (!context.maskHeader) {
-    throw new Error('The sigv4 middleware needs API Craft 0.4.0-beta.2 (desktop 0.5.0-beta.2) or later');
+    throw new Error('The sigv4 middleware needs API Craft 0.4.0-beta.5 (desktop 0.5.0-beta.5) or later');
   }
   const service = context.options.service.trim() || 'execute-api';
   if (service.toLowerCase() === 's3') throw new Error('The sigv4 middleware does not sign S3 requests');
   const read: ReadVariable = (name) => String(context.var(name) ?? '');
-  const credentials = readCredentials(read);
+  const credentials = readCredentials(read, Boolean(context.target.environment));
   const region = resolveRegion({
     option: context.options.region?.trim(),
     hostname: new URL(context.request.url).hostname,

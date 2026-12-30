@@ -1,4 +1,4 @@
-import type { UIElement } from '@apicrafthq/plugin-sdk';
+import type { OpenAPISecurityRequirement, OperationSecurity, UIElement } from '@apicrafthq/plugin-sdk';
 import { describe, expect, it } from 'vitest';
 import { configSchema } from '../../src/config/schemas';
 import { operationSidebar } from '../../src/ui/operationSidebar';
@@ -8,14 +8,16 @@ interface Levels {
   api?: unknown;
   resource?: unknown;
   operation?: unknown;
+  security?: OperationSecurity | null;
 }
 
-const render = ({ api, resource, operation }: Levels = {}): UIElement[] =>
+const render = ({ api, resource, operation, security }: Levels = {}): UIElement[] =>
   operationSidebar.render({
     slot: 'operation.sidebar',
     target: { api: 'petstore', resource: 'pets', operation: 'listPets' },
     value: operation,
     pluginConfig: fakePluginConfig({ api, resource: { pets: resource } }),
+    security,
     signal: new AbortController().signal,
   });
 
@@ -154,6 +156,121 @@ describe('operationSidebar', () => {
     });
 
     expect(banners(elements)).toEqual([]);
+  });
+
+  describe("from the spec's security", () => {
+    const schemes: OperationSecurity['schemes'] = {
+      oauth: { type: 'oauth2' },
+      key: { type: 'apiKey', name: 'X-Api-Key', in: 'header' },
+      referenced: { $ref: '#/components/securitySchemes/key' },
+    };
+    const entry = { type: 'lambda', functionName: 'authorize' };
+    const renderSecurity = (
+      requirements: OpenAPISecurityRequirement[] | undefined,
+      authorizerNames: string[] = [],
+    ): UIElement[] => render({
+      api: { integration: 'mock', authorizers: Object.fromEntries(authorizerNames.map((name) => [name, entry])) },
+      security: { ...(requirements ? { requirements } : {}), schemes },
+    });
+    const warning = (message: string): UIElement => ({ type: 'banner', text: message, tone: 'warning' });
+    const missing = (names: string, subject = 'API Gateway'): UIElement => warning(
+      `The spec's security names ${names}, without an entry in the API's authorizers: `
+        + `an export for ${subject} will refuse this operation unless its environment defines one`,
+    );
+    const together = (combinations: string, subject = 'API Gateway'): UIElement => warning(
+      `The spec's security requires ${combinations} together, but API Gateway applies a single authorizer: `
+        + `an export for ${subject} will refuse this operation`,
+    );
+
+    it.each([undefined, [], [{}], [{}, {}]])('says that the operation is open when the requirements are %j', (requirements) => {
+      const elements = renderSecurity(requirements);
+
+      expect(elements).toContainEqual(muted('No security required by the spec: open'));
+      expect(elements).not.toContainEqual(specAuthorizer);
+      expect(banners(elements)).toEqual([]);
+    });
+
+    it('does not call the operation open when it requires an API key', () => {
+      const elements = render({
+        api: { integration: 'mock', apiKeyRequired: true },
+        security: { schemes },
+      });
+
+      expect(elements).toContainEqual(muted('No security required by the spec'));
+      expect(elements).toContainEqual(muted('API key required (REST only)'));
+      expect(elements).not.toContainEqual(muted('No security required by the spec: open'));
+    });
+
+    it.each([undefined, null])('keeps the authorizer text when the security is %j', (security) => {
+      expect(render({ api: { integration: 'mock' }, security })).toEqual([
+        { type: 'badge', text: 'Mock', tone: 'info' },
+        muted('From the API'),
+        specAuthorizer,
+        ...fields,
+      ]);
+    });
+
+    it.each<[string, OpenAPISecurityRequirement[], string[], UIElement[]]>([
+      ['a configured scheme', [{ oauth: [] }], ['oauth'], []],
+      ['one configured alternative', [{ unknown: [] }, { oauth: [] }], ['oauth'], []],
+      ['a scheme without an entry', [{ oauth: [] }], [], [missing('"oauth"')]],
+      ['an unknown scheme', [{ unknown: [] }], [], [missing('"unknown"')]],
+      ['a $ref scheme', [{ referenced: [] }], [], [missing('"referenced"')]],
+      ['optional security without an entry', [{}, { oauth: [] }], [], [missing('"oauth"')]],
+      ['alternatives without an entry', [{ oauth: [] }, { unknown: [] }], [], [missing('"oauth", "unknown"')]],
+      ['a native API key', [{ key: [] }], [], [missing('"key"', 'an HTTP API')]],
+      ['a native key with an authorizer', [{ oauth: [], key: [] }], ['oauth'], [together('"oauth" and "key"', 'an HTTP API')]],
+      ['two authorizers', [{ oauth: [], unknown: [] }], ['oauth', 'unknown'], [together('"oauth" and "unknown"')]],
+      ['two schemes without entries', [{ oauth: [], unknown: [] }], [], [together('"oauth" and "unknown"')]],
+      [
+        'alternatives where one entry alone is not enough for another',
+        [{ oauth: [] }, { unknown: [], referenced: [] }],
+        [],
+        [missing('"oauth"')],
+      ],
+      [
+        'alternatives that all combine authorizers',
+        [{ oauth: [], unknown: [] }, { oauth: [], referenced: [] }],
+        [],
+        [together('"oauth" and "unknown", or "oauth" and "referenced"')],
+      ],
+      [
+        'a native key with a scheme without an entry',
+        [{ oauth: [], key: [] }],
+        [],
+        [missing('"oauth"', 'a REST API'), together('"oauth" and "key"', 'an HTTP API')],
+      ],
+    ])('checks %s', (_case, requirements, authorizerNames, expected) => {
+      const elements = renderSecurity(requirements, authorizerNames);
+
+      expect(elements).toContainEqual(specAuthorizer);
+      expect(banners(elements)).toEqual(expected);
+    });
+
+    it('does not warn when no level holds a setting', () => {
+      const elements = render({ security: { requirements: [{ oauth: [] }], schemes } });
+
+      expect(elements).toEqual([muted('No API Gateway settings'), specAuthorizer, ...fields]);
+    });
+
+    it.each<[string, Levels]>([
+      ['API', { api: { backendUrl: 'https://petstore.example.com' } }],
+      ['resource', { resource: { integration: 'mock' } }],
+      ['operation', { operation: { timeoutMs: 1000 } }],
+    ])('warns as soon as the %s holds a setting', (_level, levels) => {
+      const elements = render({ ...levels, security: { requirements: [{ oauth: [] }], schemes } });
+
+      expect(banners(elements)).toContainEqual(missing('"oauth"'));
+    });
+
+    it('says nothing about the spec when an authorizer setting applies', () => {
+      const elements = render({
+        api: { integration: 'mock', authorizer: 'iam' },
+        security: { requirements: [{ oauth: [] }], schemes },
+      });
+
+      expect(banners(elements)).toEqual([]);
+    });
   });
 
   it('only edits keys of the operation level', () => {

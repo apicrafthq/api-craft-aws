@@ -50,7 +50,59 @@ const readAlternatives = (security: unknown, subject: string): OpenAPISecurityRe
 export const isMissingAuthorizer = (setting: string, authorizers: Record<string, unknown>): boolean =>
   setting !== 'none' && setting !== 'iam' && !Object.hasOwn(authorizers, setting);
 
-const quote = (names: string[]): string => names.map((name) => `"${name}"`).join(', ');
+export const quote = (names: string[]): string => names.map((name) => `"${name}"`).join(', ');
+
+export interface RequirementContext {
+  apiType: GatewayType;
+  isConfigured: (name: string) => boolean;
+  specSchemes: Record<string, unknown>;
+}
+
+export type RequirementChoice =
+  | { outcome: 'open' }
+  | { outcome: 'chosen'; requirement: OpenAPISecurityRequirement }
+  | { outcome: 'missing'; names: string[] }
+  | { outcome: 'together'; names: string[] };
+
+const isNativeRequirement = (name: string, { apiType, isConfigured, specSchemes }: RequirementContext): boolean =>
+  apiType === 'rest' && !isConfigured(name) && Object.hasOwn(specSchemes, name) && isNativeApiKey(specSchemes[name]);
+
+export const chooseRequirement = (
+  alternatives: OpenAPISecurityRequirement[],
+  context: RequirementContext,
+): RequirementChoice => {
+  if (alternatives.every((requirement) => Object.keys(requirement).length === 0)) return { outcome: 'open' };
+
+  const { apiType, isConfigured } = context;
+  const isNative = (name: string): boolean => isNativeRequirement(name, context);
+  const isUsable = (requirement: OpenAPISecurityRequirement): boolean => {
+    const names = Object.keys(requirement);
+    if (names.length === 0) return false;
+    if (apiType === 'http') return names.length === 1 && isConfigured(names[0]!);
+    return names.every((name) => isConfigured(name) || isNative(name)) && names.filter(isConfigured).length <= 1;
+  };
+  const usable = alternatives.filter(isUsable);
+  const chosen = usable.find((requirement) => Object.keys(requirement).some(isConfigured)) ?? usable[0];
+  if (chosen) return { outcome: 'chosen', requirement: chosen };
+
+  const names = [...new Set(alternatives.flatMap((requirement) => Object.keys(requirement)))];
+  const missing = names.filter((name) => !isConfigured(name) && !isNative(name));
+  return missing.length > 0 ? { outcome: 'missing', names: missing } : { outcome: 'together', names };
+};
+
+/** Why the spec's security stops an export; `missing` names the authorizers that each lift the refusal on their own. */
+export const findRefusal = (
+  alternatives: OpenAPISecurityRequirement[],
+  context: RequirementContext,
+): { outcome: 'missing'; names: string[] } | { outcome: 'together' } | undefined => {
+  const choice = chooseRequirement(alternatives, context);
+  if (choice.outcome === 'open' || choice.outcome === 'chosen') return undefined;
+  const names = choice.names.filter((added) => chooseRequirement(alternatives, {
+    ...context,
+    isConfigured: (name) => name === added || context.isConfigured(name),
+  }).outcome === 'chosen');
+  return names.length > 0 ? { outcome: 'missing', names } : { outcome: 'together' };
+};
 
 export const selectSecurity = (
   { method, path, operation, settings }: GatewayOperation,
@@ -59,8 +111,8 @@ export const selectSecurity = (
   const location = `${method.toUpperCase()} ${path}`;
   const alternatives = readAlternatives(operation.security ?? rootSecurity, location);
   const isConfigured = (name: string): boolean => Object.hasOwn(gateway.authorizers, name);
-  const isNative = (name: string): boolean =>
-    apiType === 'rest' && !isConfigured(name) && Object.hasOwn(specSchemes, name) && isNativeApiKey(specSchemes[name]);
+  const requirementContext: RequirementContext = { apiType, isConfigured, specSchemes };
+  const isNative = (name: string): boolean => isNativeRequirement(name, requirementContext);
 
   const useAuthorizer = (name: string, scopes: string[]): SchemeUse => {
     const authorizer = gateway.authorizers[name]!;
@@ -126,28 +178,18 @@ export const selectSecurity = (
   };
 
   const selectFromSpec = (): SecuritySelection => {
-    if (alternatives.every((requirement) => Object.keys(requirement).length === 0)) return { uses: [], warnings: [] };
-
-    const isUsable = (requirement: OpenAPISecurityRequirement): boolean => {
-      const names = Object.keys(requirement);
-      if (names.length === 0) return false;
-      if (apiType === 'http') return names.length === 1 && isConfigured(names[0]!);
-      return names.every((name) => isConfigured(name) || isNative(name)) && names.filter(isConfigured).length <= 1;
-    };
-    const usable = alternatives.filter(isUsable);
-    const chosen = usable.find((requirement) => Object.keys(requirement).some(isConfigured)) ?? usable[0];
-
-    if (!chosen) {
-      const names = [...new Set(alternatives.flatMap((requirement) => Object.keys(requirement)))];
-      const missing = names.filter((name) => !isConfigured(name) && !isNative(name));
-      if (missing.length > 0) {
-        throw new Error(
-          `${location} requires ${quote(missing)}, without a configured authorizer: add one of that name to the authorizers, `
-          + 'or set "authorizer" to a configured name, "iam" or "none"',
-        );
-      }
-      throw new Error(`${location} requires ${quote(names)} together: API Gateway applies a single authorizer per operation`);
+    const choice = chooseRequirement(alternatives, requirementContext);
+    if (choice.outcome === 'open') return { uses: [], warnings: [] };
+    if (choice.outcome === 'missing') {
+      throw new Error(
+        `${location} requires ${quote(choice.names)}, without a configured authorizer: add one of that name to the authorizers, `
+        + 'or set "authorizer" to a configured name, "iam" or "none"',
+      );
     }
+    if (choice.outcome === 'together') {
+      throw new Error(`${location} requires ${quote(choice.names)} together: API Gateway applies a single authorizer per operation`);
+    }
+    const chosen = choice.requirement;
 
     const uses = Object.entries(chosen).map(([name, scopes]) =>
       (isConfigured(name) ? useAuthorizer(name, scopes) : useNative(name)));

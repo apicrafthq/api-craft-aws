@@ -1,6 +1,6 @@
 # Signing requests
 
-The `aws:sigv4` middleware signs a request with AWS Signature Version 4, for routes protected by IAM. It works on the Free plan, with craftr 0.4.0-beta.2 or later, or the desktop app 0.5.0-beta.2 or later.
+The `aws:sigv4` middleware signs a request with AWS Signature Version 4, for routes protected by IAM. It works on the Free plan, with craftr 0.4.0-beta.5 or later, or the desktop app 0.5.0-beta.5 or later.
 
 ## Example
 
@@ -110,6 +110,7 @@ The code snippets of the desktop app, its HAR format included, also show `<MASKE
 
 ### Older versions
 
+- Before craftr 0.4.0-beta.5 and desktop app 0.5.0-beta.5, the versions that sign send the signature and the session token of an inherited `sigv4` to any host the request URL names.
 - craftr 0.4.0-beta.1 and the desktop app 0.5.0-beta.1 still sign, but send `X-Amz-Security-Token` to the server a redirect points to, even on another host. That desktop app also puts the real signed headers in its code snippets.
 - craftr 0.4.0-beta.0 and the desktop app 0.5.0-beta.0 load the plugin, but the middleware refuses to sign there: they cannot mask these headers.
 
@@ -123,6 +124,7 @@ The code snippets of the desktop app, its HAR format included, also show `<MASKE
 
 - `sigv4` must run last. A middleware that changes the request after it breaks the signature, and middlewares added on a resource, operation or request run after those of the API.
 - Multipart bodies cannot be signed.
-- A request with a full URL to another host is still signed when it inherits `sigv4`, and that host receives the session token. Disable the middleware on such a request.
+- An inherited `sigv4` sends neither the signature nor the session token to another host than the base URL, port and scheme included. The request is sent unsigned, with its own `Authorization` header if it has one. The middleware still runs: it needs the credentials, and may still warn that `Authorization` was replaced.
+- The base URL compared is that of the level the middleware is set on. Set on the API, it also leaves unsigned the requests of a resource whose own base URL is on another host, and every request when the API has no base URL. To sign them, add the middleware to that resource or to the request.
 - `Authorization` and `X-Amz-Security-Token` are shown as `<MASKED>`, but a server that echoes them in its response shows them again.
 - A `+` written in the URL's query is read as a space. Write `%2B` for a plus sign.

@@ -12,7 +12,7 @@ An [API Craft](https://api-craft.dev) plugin for AWS API Gateway REST and HTTP A
 | Settings per API, resource, operation and environment | `plugins.aws` | Free |
 | Operation sidebar | API Gateway | Free |
 
-This is a beta. It needs craftr 0.4.0-beta.2 or later, or the desktop app 0.5.0-beta.2 or later. No output has been imported into AWS yet.
+This is a beta. It needs craftr 0.4.0-beta.5 or later, or the desktop app 0.5.0-beta.5 or later. No output has been imported into AWS yet.
 
 ## Install
 

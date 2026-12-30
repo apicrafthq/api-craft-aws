@@ -199,6 +199,10 @@ In an operation's Definition tab, the API Gateway block shows:
 - the authorizer and its level, `Open` for `none`;
 - whether an API key is required;
 - a warning when `authorizer` names a scheme that the API's `authorizers` do not hold: an environment can still define it;
+- without `authorizer`, that its spec requires no security, and that the operation is then open unless an API key is required;
+- without `authorizer`, a warning when an export would refuse the spec's security: a scheme without an entry in the API's `authorizers`, or several authorizers required together. It names the API type when only one refuses, or both for a different reason. A missing entry is named when defining it alone lifts the refusal. As above, an environment can still define it. No such warning shows while the API, resource and operation hold no setting: the API may only use request signing;
 - fields for `integration`, `functionName`, `backendPath` and `authorizer`.
 
-It reads settings only, not the definition: a hand-written integration does not show, and a `security` requirement of the definition without an authorizer is only reported by the export.
+Of the definition, it reads the security only: a hand-written integration does not show. It does not know the environment or the steps of your export profile, which can change the answer.
+
+The security warnings and the open notice need an API Craft that gives the operation's security to plugins. An older one shows `Authorizer from the spec's security` without checking it.

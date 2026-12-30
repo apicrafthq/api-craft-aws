@@ -49,6 +49,7 @@ const sign = async (input: SignInput = {}) => {
     bodyBytes: () => (request.body ? Buffer.from(input.wireBody ?? '') : undefined),
     cache: undefined as never,
     http: undefined as never,
+    cookies: undefined as never,
   };
   for (const member of input.without ?? []) delete (context as unknown as Record<string, unknown>)[member];
   await sigv4.before!(context);
@@ -352,7 +353,7 @@ describe('on API Craft 0.4.0-beta.0', () => {
       const request = { method: 'POST', headers, body };
 
       await expect(sign({ request, without: ['target', 'maskHeader', 'bodyBytes'] })).rejects.toThrow(
-        'needs API Craft 0.4.0-beta.2 (desktop 0.5.0-beta.2) or later',
+        'needs API Craft 0.4.0-beta.5 (desktop 0.5.0-beta.5) or later',
       );
       expect(headers).toEqual({ Authorization: 'Bearer example' });
     },
@@ -368,7 +369,15 @@ describe('credentials', () => {
   ];
 
   it.each(partial)('names what is missing from %o', async (variables, message) => {
-    await expect(sign({ variables })).rejects.toThrow(`${message} (as a secret) to sign requests`);
+    const target = { environment: 'prod' };
+
+    await expect(sign({ variables, target })).rejects.toThrow(`${message} (as a secret) to sign requests`);
+  });
+
+  it('asks to select an environment when none is', async () => {
+    await expect(sign({ variables: {} })).rejects.toThrow(
+      'Select an environment that holds AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (as a secret) to sign requests',
+    );
   });
 
   it('never reads the process environment', async () => {

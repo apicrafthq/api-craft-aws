@@ -94,6 +94,21 @@ describe('sigv4 middleware through craftr', () => {
       operation: { method: 'POST', url: '/pet' },
       body: { contentType: 'application/x-www-form-urlencoded', data: { name: 'Rex the dog', tag: 'a&b' } },
     });
+    const { port: otherPort } = otherServer.address() as AddressInfo;
+    const otherHostRequest = {
+      version: 1,
+      name: 'other-host',
+      operation: { method: 'GET', url: `http://localhost:${otherPort}/other-host` },
+    };
+    writeProjectJson(sandbox, `apis/${API}/requests/other-host.json`, {
+      ...otherHostRequest,
+      params: { header: { Authorization: { value: 'Bearer own-token', enabled: true } } },
+    });
+    writeProjectJson(sandbox, `apis/${API}/requests/other-host-signed.json`, {
+      ...otherHostRequest,
+      name: 'other-host-signed',
+      middlewares: { before: [{ plugin: 'aws', exportName: 'sigv4', options: { service: 'execute-api' } }] },
+    });
   });
 
   afterAll(async () => {
@@ -186,6 +201,28 @@ describe('sigv4 middleware through craftr', () => {
     expect(receivedElsewhere).toHaveLength(1);
     expect(receivedElsewhere[0].headers).not.toHaveProperty('authorization');
     expect(receivedElsewhere[0].headers).not.toHaveProperty('x-amz-security-token');
+  });
+
+  it('sends neither the signature nor the session token of an inherited sigv4 to another host', async () => {
+    const result = await run('other-host', {
+      ...variables,
+      ...credentials,
+      API_CRAFT_VAR_AWS_SESSION_TOKEN: 'example-session-token',
+    });
+
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(received).toEqual([]);
+    expect(receivedElsewhere).toHaveLength(1);
+    expect(receivedElsewhere[0].headers.authorization).toBe('Bearer own-token');
+    expect(receivedElsewhere[0].headers).not.toHaveProperty('x-amz-security-token');
+  });
+
+  it('signs for another host when the request cites sigv4 itself', async () => {
+    const result = await run('other-host-signed', { ...variables, ...credentials });
+
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(receivedElsewhere).toHaveLength(1);
+    expect(verifySignature(receivedElsewhere[0], SECRET_ACCESS_KEY)).toBe(true);
   });
 
   it('reads credentials from the lines of the secrets file named after the variables', async () => {
